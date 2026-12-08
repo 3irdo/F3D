@@ -104,7 +104,7 @@ Fraktal 3D **no fabrica ni vende mobiliario directamente** y **no cobra comision
 ## Supabase F3DB — aplicado (2026-12-08)
 
 - Proyecto: `smzexmtukiagkvduyigt` (F3DB), región `us-east-1`.
-- Migraciones aplicadas: `fraktal3d_core`, `fraktal3d_rls`, `fraktal3d_seed`, `fraktal3d_security_hardening`, `fraktal3d_product_images`, `fraktal3d_dashboard_complete`, `fraktal3d_profile_guard_raise`, `fraktal3d_place_order`, `fraktal3d_security_fixes`, `fraktal3d_manager_role`, `fraktal3d_fix_manager_clients`.
+- Migraciones aplicadas: `fraktal3d_core`, `fraktal3d_rls`, `fraktal3d_seed`, `fraktal3d_security_hardening`, `fraktal3d_product_images`, `fraktal3d_dashboard_complete`, `fraktal3d_profile_guard_raise`, `fraktal3d_place_order`, `fraktal3d_security_fixes`, `fraktal3d_manager_role`, `fraktal3d_fix_manager_clients`, `fraktal3d_guest_checkout`.
 - 17 tablas: roles, clients, profiles, plans, subscriptions, product_categories, products, orders, order_items, payments, documents, notifications, shelf_configurations, stl_files, stl_downloads, production_jobs, audit_log.
 - Datos: 2 clientes (Fraktal Lab, Nodo 3D), 5 perfiles, 7 productos, 5 categorías, 3 planes, 2 suscripciones, 4 pedidos + 6 ítems, 4 pagos, 4 documentos, 5 notificaciones.
 - RLS activo; anon solo lee clients activos, products activos, roles y planes activos. `profiles` no es visible para anon ni para otros tenants.
@@ -127,7 +127,7 @@ Fraktal 3D **no fabrica ni vende mobiliario directamente** y **no cobra comision
 - Registro: el perfil lo crea el trigger `on_auth_user_created` desde `raw_user_meta_data`; con confirmación de email activa el formulario muestra "revisa tu correo" en vez de redirigir.
 - Cuentas inactivas: bloqueadas al iniciar sesión y al recargar (`/login?inactive=1`).
 - Borrados: productos/documentos/pagos/usuarios/empresas usan desactivación o verificación de filas; no se borran empresas en cascada.
-- Validación: `pnpm build` (10 páginas), Playwright con los 7 usuarios, pruebas REST de RLS y checkout. No hay test runner, lint ni typecheck.
+- Validación: `pnpm build` (10 páginas), Playwright con los 7 usuarios y checkout invitado multi-tenant, pruebas REST de RLS y checkout. No hay test runner, lint ni typecheck.
 
 ## Roles y permisos (2026-12-08)
 
@@ -147,6 +147,19 @@ Fraktal 3D **no fabrica ni vende mobiliario directamente** y **no cobra comision
 - Policies del gestor: `products_manage_manager`, `categories_manage_manager`, `orders_read_manager`, `orders_update_manager`, `profiles_read_manager` y las de storage/documents con manager en su carpeta. `clients` solo permite lecturas activas (necesarias para el selector de la tienda); la gestión sigue siendo de F3D.
 - `protect_profile_fields` y `protect_profile_insert` permiten al ADMIN asignar `ADMIN`, `MANAGER` o `CUSTOMER`; nunca F3D.
 
+## Checkout invitado (2026-12-08)
+
+- `orders.customer_id` es nullable. Los datos de compra sin cuenta se guardan en `guest_name`, `guest_email`, `guest_phone` y `guest_address`, con el check `orders_customer_or_guest`.
+- RPC `place_order_guest(p_items jsonb, p_guest jsonb, p_notes text)` (`SECURITY DEFINER`, ejecutable por `anon` y `authenticated`):
+  - valida nombre/email/teléfono/dirección y el carrito;
+  - agrupa por empresa y crea **una orden por tenant**;
+  - usa `products.price`, valida stock y lo descuenta;
+  - notifica a ADMIN y MANAGER de cada tenant;
+  - devuelve `[{id_order, order_number, total, client_id, client_name}]`.
+- Límites antiabuso: 50 líneas, cantidad 1–100 por producto y máximo 5 pedidos/hora por correo.
+- UI: `CartDrawer` muestra el formulario de invitado cuando no hay sesión; Pedidos y Dashboard muestran nombre, email, teléfono, dirección y badge "Invitado".
+- El invitado no puede consultar sus pedidos después (no tiene sesión) ni recibe correo de confirmación; Resend sigue pendiente.
+
 ## Entorno local MySQL
 
 - MySQL 8.0.46 está activo en `localhost:3306`; el schema `F3D` existe.
@@ -164,4 +177,5 @@ Fraktal 3D **no fabrica ni vende mobiliario directamente** y **no cobra comision
 - Eliminar un perfil desde la UI no existe: se desactiva la cuenta (el usuario de `auth.users` se conserva).
 - MANAGER no puede leer `subscriptions` ni insertar notificaciones para otros usuarios por RLS: la tarjeta de suscripción no se muestra y la alerta de stock bajo al editar producto se omite para ese rol.
 - La Edge Function `admin-create-user` está desplegada en F3DB; si se recrea el proyecto, hay que volver a desplegarla (`supabase/functions/admin-create-user`).
+- El checkout invitado no envía correo de confirmación (Resend pendiente) y el invitado no puede consultar el pedido después; solo ve los números al finalizar. La RPC pública está limitada por correo/hora, pero no tiene captcha.
 - `PROJECT_CONTEXT.md` y partes de `AGENTS.md` pueden mencionar el dominio anterior; este archivo manda para el estado actual.

@@ -30,6 +30,22 @@ export interface CreateOrderInput {
   notes?: string
 }
 
+export interface GuestOrderInput {
+  name: string
+  email: string
+  phone?: string
+  address?: string
+  notes?: string
+}
+
+export interface GuestOrderResult {
+  id_order: string
+  order_number: string
+  total: number
+  client_id: string
+  client_name: string
+}
+
 const ORDER_SELECT =
   '*, clients!orders_client_id_fkey(id_client, name, slug), profiles!orders_customer_id_fkey(id, first_name, last_name, email), order_items(*, products(id_product, name, price, image_url))'
 
@@ -102,6 +118,24 @@ export async function createOrder(input: CreateOrderInput) {
   if (!order) throw new Error('No se pudo crear el pedido')
 
   return order
+}
+
+export async function createGuestOrder(
+  items: { product_id: string; quantity: number }[],
+  guest: GuestOrderInput
+): Promise<GuestOrderResult[]> {
+  const { data, error } = await (supabase.rpc as any)('place_order_guest', {
+    p_items: items,
+    p_guest: guest,
+    p_notes: guest.notes ?? null,
+  })
+
+  if (error) {
+    console.error(error)
+    throw error
+  }
+
+  return (data ?? []) as GuestOrderResult[]
 }
 
 export async function updateOrderStatus(

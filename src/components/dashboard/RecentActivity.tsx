@@ -81,7 +81,7 @@ export const RecentActivity: React.FC = () => {
             const customer = order.profiles;
             const customerName = customer
               ? `${customer.first_name ?? ''} ${customer.last_name ?? ''}`.trim() || customer.email
-              : '—';
+              : order.guest_name ?? 'Invitado';
 
             return (
               <div

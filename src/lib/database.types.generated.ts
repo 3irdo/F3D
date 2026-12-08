@@ -304,7 +304,11 @@ export type Database = {
           client_id: string
           created_at: string
           currency: string
-          customer_id: string
+          customer_id: string | null
+          guest_address: string | null
+          guest_email: string | null
+          guest_name: string | null
+          guest_phone: string | null
           id_order: string
           notes: string | null
           order_number: string
@@ -319,7 +323,11 @@ export type Database = {
           client_id: string
           created_at?: string
           currency?: string
-          customer_id: string
+          customer_id?: string | null
+          guest_address?: string | null
+          guest_email?: string | null
+          guest_name?: string | null
+          guest_phone?: string | null
           id_order?: string
           notes?: string | null
           order_number?: string
@@ -333,7 +341,11 @@ export type Database = {
           client_id?: string
           created_at?: string
           currency?: string
-          customer_id?: string
+          customer_id?: string | null
+          guest_address?: string | null
+          guest_email?: string | null
+          guest_name?: string | null
+          guest_phone?: string | null
           id_order?: string
           notes?: string | null
           order_number?: string
@@ -1107,6 +1119,12 @@ export type Database = {
       current_client_id: { Args: Record<PropertyKey, never>; Returns: string }
       is_f3d: { Args: Record<PropertyKey, never>; Returns: boolean }
       is_tenant_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
+      is_tenant_manager: { Args: Record<PropertyKey, never>; Returns: boolean }
+      place_order: { Args: { p_items: Json; p_notes?: string }; Returns: Json }
+      place_order_guest: {
+        Args: { p_guest: Json; p_items: Json; p_notes?: string }
+        Returns: Json
+      }
     }
     Enums: {
       configuration_status: "DRAFT" | "READY" | "ARCHIVED"

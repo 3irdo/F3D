@@ -133,9 +133,11 @@ export const OrdersManager: React.FC = () => {
               <tbody>
                 {(orders ?? []).map((order: any) => {
                   const customer = order.profiles
+                  const isGuest = !customer
                   const customerName = customer
                     ? `${customer.first_name ?? ''} ${customer.last_name ?? ''}`.trim() || customer.email
-                    : '—'
+                    : order.guest_name ?? 'Invitado'
+                  const customerEmail = customer?.email ?? order.guest_email ?? null
                   const isOpen = Boolean(expanded[order.id_order])
                   const items = order.order_items ?? []
 
@@ -160,9 +162,12 @@ export const OrdersManager: React.FC = () => {
                           </p>
                         </td>
                         <td>
-                          <p className="text-sm font-medium text-ink">{customerName}</p>
-                          {customer?.email && customer?.email !== customerName && (
-                            <p className="text-xs text-ink-muted">{customer.email}</p>
+                          <div className="flex flex-wrap items-center gap-2">
+                            <p className="text-sm font-medium text-ink">{customerName}</p>
+                            {isGuest && <StatusBadge tone="neutral">Invitado</StatusBadge>}
+                          </div>
+                          {customerEmail && customerEmail !== customerName && (
+                            <p className="text-xs text-ink-muted">{customerEmail}</p>
                           )}
                         </td>
                         <td>
@@ -214,6 +219,12 @@ export const OrdersManager: React.FC = () => {
                         <tr className="bg-muted/40">
                           <td />
                           <td colSpan={6}>
+                            {isGuest && (order.guest_phone || order.guest_address) && (
+                              <div className="mb-2 space-y-1 text-xs text-ink-muted">
+                                {order.guest_phone && <p>Teléfono: {order.guest_phone}</p>}
+                                {order.guest_address && <p>Dirección: {order.guest_address}</p>}
+                              </div>
+                            )}
                             {items.length === 0 ? (
                               <p className="text-sm text-ink-muted">Este pedido no tiene ítems.</p>
                             ) : (

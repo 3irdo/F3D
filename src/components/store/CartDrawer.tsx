@@ -2,10 +2,11 @@ import React, { useState } from 'react';
 import { X, Plus, Minus, Trash2, ShoppingBag, LogIn } from 'lucide-react';
 import { useCart } from '../../context/CartContext';
 import { useAuth } from '../../context/AuthContext';
-import { createOrder } from '../../lib/api/orders';
+import { createOrder, createGuestOrder } from '../../lib/api/orders';
 import { withBase } from '../../lib/withBase';
 import { formatMoney } from '../../lib/labels';
 import { Button } from '../ui/Button';
+import { Input } from '../ui/Input';
 import { Modal } from '../ui/Modal';
 
 interface CartDrawerProps {
@@ -13,14 +14,48 @@ interface CartDrawerProps {
   onClose: () => void;
 }
 
+interface ConfirmedOrder {
+  id_order: string;
+  order_number: string;
+  total: number;
+  client_name?: string;
+}
+
+interface GuestFormState {
+  name: string;
+  email: string;
+  phone: string;
+  address: string;
+  notes: string;
+}
+
+interface GuestFormErrors {
+  name?: string;
+  email?: string;
+  phone?: string;
+  address?: string;
+}
+
+const emptyGuestForm: GuestFormState = {
+  name: '',
+  email: '',
+  phone: '',
+  address: '',
+  notes: '',
+};
+
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
 export const CartDrawer: React.FC<CartDrawerProps> = ({ isOpen, onClose }) => {
   const { items, updateQuantity, removeItem, clearCart, totalItems, totalPrice } = useCart();
   const { user, profile } = useAuth();
   const [showCheckout, setShowCheckout] = useState(false);
   const [checkingOut, setCheckingOut] = useState(false);
-  const [checkoutDone, setCheckoutDone] = useState(false);
-  const [orderNumber, setOrderNumber] = useState<string | null>(null);
+  const [confirmedOrders, setConfirmedOrders] = useState<ConfirmedOrder[]>([]);
   const [error, setError] = useState<string | null>(null);
+  const [guestForm, setGuestForm] = useState<GuestFormState>(emptyGuestForm);
+  const [guestErrors, setGuestErrors] = useState<GuestFormErrors>({});
+  const [guestServerError, setGuestServerError] = useState<string | null>(null);
 
   const canCheckout = Boolean(user && profile?.client_id && profile?.id);
   const foreignItems = profile?.client_id
@@ -32,6 +67,99 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({ isOpen, onClose }) => {
           .map((item) => item.name)
           .join(', ')}). Elimínalos para comprar en tu tienda.`
       : null;
+  const guestCompanyCount = new Set(
+    items.map((item) => item.client_id).filter(Boolean)
+  ).size;
+
+  const openCheckout = () => {
+    setError(null);
+    setGuestServerError(null);
+    setGuestErrors({});
+    setConfirmedOrders([]);
+    setShowCheckout(true);
+  };
+
+  const closeCheckout = () => {
+    if (checkingOut) return;
+    setShowCheckout(false);
+    setError(null);
+    setGuestServerError(null);
+    setGuestErrors({});
+    setConfirmedOrders([]);
+  };
+
+  const validateGuest = () => {
+    const next: GuestFormErrors = {};
+    const name = guestForm.name.trim();
+    const email = guestForm.email.trim();
+    const phone = guestForm.phone.trim();
+    const address = guestForm.address.trim();
+
+    if (name.length < 2) {
+      next.name = 'Escribe tu nombre completo (mínimo 2 caracteres).';
+    }
+    if (!email) {
+      next.email = 'El correo es obligatorio.';
+    } else if (!EMAIL_PATTERN.test(email)) {
+      next.email = 'Escribe un correo válido.';
+    }
+    if (phone.length > 30) {
+      next.phone = 'El teléfono no puede superar 30 caracteres.';
+    }
+    if (address.length > 240) {
+      next.address = 'La dirección no puede superar 240 caracteres.';
+    }
+
+    setGuestErrors(next);
+    return Object.keys(next).length === 0;
+  };
+
+  const handleGuestCheckout = async (event: React.FormEvent) => {
+    event.preventDefault();
+    setGuestServerError(null);
+
+    if (!validateGuest()) {
+      setGuestServerError('Revisa los datos marcados en el formulario.');
+      return;
+    }
+
+    setCheckingOut(true);
+    try {
+      const results = await createGuestOrder(
+        items.map((item) => ({
+          product_id: item.id,
+          quantity: item.quantity,
+        })),
+        {
+          name: guestForm.name.trim(),
+          email: guestForm.email.trim(),
+          phone: guestForm.phone.trim() || undefined,
+          address: guestForm.address.trim() || undefined,
+          notes: guestForm.notes.trim() || undefined,
+        }
+      );
+
+      if (!results || results.length === 0) {
+        throw new Error('No se pudieron crear los pedidos.');
+      }
+
+      setConfirmedOrders(
+        results.map((order) => ({
+          id_order: order.id_order,
+          order_number: order.order_number,
+          total: order.total,
+          client_name: order.client_name,
+        }))
+      );
+      clearCart();
+      setGuestForm(emptyGuestForm);
+    } catch (err: any) {
+      console.error(err);
+      setGuestServerError(err?.message ?? 'Error al procesar la compra como invitado.');
+    } finally {
+      setCheckingOut(false);
+    }
+  };
 
   const handleCheckout = async () => {
     setError(null);
@@ -55,9 +183,14 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({ isOpen, onClose }) => {
           unit_price: item.price,
         })),
       });
+      setConfirmedOrders([
+        {
+          id_order: order.id_order,
+          order_number: order.order_number,
+          total: order.total,
+        },
+      ]);
       clearCart();
-      setOrderNumber(order.order_number ?? null);
-      setCheckoutDone(true);
     } catch (err: any) {
       console.error(err);
       setError(err?.message ?? 'Error al procesar la compra.');
@@ -68,11 +201,22 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({ isOpen, onClose }) => {
 
   const handleClose = () => {
     setShowCheckout(false);
-    setCheckoutDone(false);
-    setOrderNumber(null);
+    setConfirmedOrders([]);
     setError(null);
+    setGuestErrors({});
+    setGuestServerError(null);
     onClose();
   };
+
+  const guestErrorText = [
+    guestErrors.name,
+    guestErrors.email,
+    guestErrors.phone,
+    guestErrors.address,
+    guestServerError,
+  ]
+    .filter(Boolean)
+    .join('. ');
 
   return (
     <>
@@ -176,14 +320,7 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({ isOpen, onClose }) => {
                     <Button variant="outline" onClick={clearCart} className="flex-1">
                       Vaciar
                     </Button>
-                    <Button
-                      variant="primary"
-                      onClick={() => {
-                        setError(null);
-                        setShowCheckout(true);
-                      }}
-                      className="flex-1"
-                    >
+                    <Button variant="primary" onClick={openCheckout} className="flex-1">
                       Pagar
                     </Button>
                   </div>
@@ -196,45 +333,167 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({ isOpen, onClose }) => {
 
       <Modal
         isOpen={showCheckout}
-        onClose={() => !checkingOut && setShowCheckout(false)}
+        onClose={closeCheckout}
         title="Confirmar compra"
         size="sm"
       >
-        {checkoutDone ? (
+        {confirmedOrders.length > 0 ? (
           <div className="py-6 text-center">
             <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-success/10 text-success">
               <ShoppingBag size={32} aria-hidden="true" />
             </div>
             <h3 className="mb-2 text-xl font-semibold text-ink">¡Compra realizada!</h3>
-            <p className="mb-2 text-sm text-ink-muted">
-              {orderNumber
-                ? `Tu pedido ${orderNumber} fue registrado.`
-                : 'Tu pedido fue registrado exitosamente.'}
-            </p>
-            <p className="mb-6 text-sm text-ink-muted">
-              Puedes hacer seguimiento desde la sección Pedidos.
-            </p>
+
+            {user ? (
+              <p className="mb-6 text-sm text-ink-muted">
+                {confirmedOrders[0].order_number
+                  ? `Tu pedido ${confirmedOrders[0].order_number} fue registrado.`
+                  : 'Tu pedido fue registrado exitosamente.'}
+              </p>
+            ) : (
+              <div className="mb-6 text-left">
+                <p className="mb-2 text-sm font-medium text-ink">Guarda tus números de pedido</p>
+                <ul className="space-y-2">
+                  {confirmedOrders.map((order) => (
+                    <li
+                      key={order.id_order}
+                      className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-muted px-3 py-2 text-sm"
+                    >
+                      <span className="font-medium text-ink">{order.order_number}</span>
+                      {order.client_name && (
+                        <span className="text-ink-muted">{order.client_name}</span>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+
+            {user && (
+              <p className="mb-6 text-sm text-ink-muted">
+                Puedes hacer seguimiento desde la sección Pedidos.
+              </p>
+            )}
+
             <div className="flex flex-col justify-center gap-2 sm:flex-row">
-              <a
-                href={withBase('/orders')}
-                className="inline-flex items-center justify-center rounded-lg bg-action px-6 py-2 font-medium text-ink transition-colors hover:bg-action-hover hover:text-white"
-              >
-                Ver pedidos
-              </a>
+              {user && (
+                <a
+                  href={withBase('/orders')}
+                  className="inline-flex items-center justify-center rounded-lg bg-action px-6 py-2 font-medium text-ink transition-colors hover:bg-action-hover hover:text-white"
+                >
+                  Ver pedidos
+                </a>
+              )}
               <Button variant="outline" onClick={handleClose}>
                 Cerrar
               </Button>
+              {!user && (
+                <Button variant="primary" onClick={handleClose}>
+                  Seguir comprando
+                </Button>
+              )}
             </div>
           </div>
+        ) : !user ? (
+          <form onSubmit={handleGuestCheckout} className="space-y-4" noValidate>
+            <div aria-live="polite" className="sr-only">
+              {guestErrorText}
+            </div>
+
+            {guestCompanyCount > 1 && (
+              <div className="rounded-lg border border-brand/20 bg-brand/10 p-3 text-sm text-ink">
+                Se crearán {guestCompanyCount} pedidos, uno por empresa.
+              </div>
+            )}
+
+            <div className="flex items-center justify-between rounded-lg bg-muted px-3 py-2 text-sm">
+              <span className="text-ink-muted">Total</span>
+              <span className="font-semibold tabular-nums text-ink">{formatMoney(totalPrice)}</span>
+            </div>
+
+            <Input
+              label="Nombre completo"
+              name="guest-name"
+              value={guestForm.name}
+              onChange={(event) => setGuestForm({ ...guestForm, name: event.target.value })}
+              autoComplete="name"
+              required
+              error={guestErrors.name}
+            />
+            <Input
+              label="Correo"
+              name="guest-email"
+              type="email"
+              value={guestForm.email}
+              onChange={(event) => setGuestForm({ ...guestForm, email: event.target.value })}
+              autoComplete="email"
+              spellCheck={false}
+              required
+              error={guestErrors.email}
+            />
+            <Input
+              label="Teléfono (opcional)"
+              name="guest-phone"
+              type="tel"
+              value={guestForm.phone}
+              onChange={(event) => setGuestForm({ ...guestForm, phone: event.target.value })}
+              autoComplete="tel"
+              maxLength={30}
+              error={guestErrors.phone}
+            />
+            <Input
+              label="Dirección (opcional)"
+              name="guest-address"
+              value={guestForm.address}
+              onChange={(event) => setGuestForm({ ...guestForm, address: event.target.value })}
+              autoComplete="street-address"
+              maxLength={240}
+              error={guestErrors.address}
+            />
+
+            <div className="flex flex-col gap-2">
+              <label htmlFor="guest-notes" className="text-sm font-medium text-ink">
+                Notas (opcional)
+              </label>
+              <textarea
+                id="guest-notes"
+                value={guestForm.notes}
+                onChange={(event) => setGuestForm({ ...guestForm, notes: event.target.value })}
+                className="input-field min-h-[72px]"
+                rows={3}
+              />
+            </div>
+
+            {guestServerError && (
+              <p role="alert" className="text-sm text-danger">
+                {guestServerError}
+              </p>
+            )}
+
+            <div className="flex flex-col gap-2 sm:flex-row">
+              <Button type="button" variant="outline" onClick={closeCheckout} disabled={checkingOut} className="flex-1">
+                Volver al carrito
+              </Button>
+              <Button type="submit" variant="primary" disabled={checkingOut} className="flex-1">
+                {checkingOut ? (
+                  <span className="inline-flex items-center gap-2">
+                    <span
+                      className="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent"
+                      aria-hidden="true"
+                    />
+                    Procesando...
+                  </span>
+                ) : (
+                  'Confirmar compra como invitado'
+                )}
+              </Button>
+            </div>
+          </form>
         ) : !canCheckout ? (
           <div className="space-y-4">
             <div className="rounded-lg border border-warning/25 bg-warning/10 p-4 text-sm text-ink">
               <p className="mb-1 font-semibold">Necesitas una cuenta de empresa</p>
-              <p>
-                {user
-                  ? 'Tu perfil no tiene una empresa asignada. Un administrador debe asignarte a una tienda.'
-                  : 'Inicia sesión para completar la compra.'}
-              </p>
+              <p>Tu perfil no tiene una empresa asignada. Un administrador debe asignarte a una tienda.</p>
             </div>
             {error && (
               <p role="alert" className="text-sm text-danger">
@@ -300,7 +559,17 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({ isOpen, onClose }) => {
                 disabled={checkingOut}
                 className="flex-1"
               >
-                {checkingOut ? 'Procesando...' : 'Confirmar compra'}
+                {checkingOut ? (
+                  <span className="inline-flex items-center gap-2">
+                    <span
+                      className="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent"
+                      aria-hidden="true"
+                    />
+                    Procesando...
+                  </span>
+                ) : (
+                  'Confirmar compra'
+                )}
               </Button>
             </div>
           </>

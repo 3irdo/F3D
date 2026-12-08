@@ -1,0 +1,28 @@
+---
+import { withBase } from '../lib/withBase';
+
+interface Props {
+  title: string;
+  description?: string;
+}
+
+const {
+  title,
+  description = 'Fraktal 3D: plataforma de comercio electrónico y personalización para empresas de impresión 3D. Tiendas B2B, catálogo de mobiliario y configuración de estanterías con salida STL.'
+} = Astro.props;
+---
+
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <link rel="icon" type="image/png" href={withBase('/favicon.png')} />
+    <meta name="viewport" content="width=device-width" />
+    <meta name="generator" content={Astro.generator} />
+    <meta name="description" content={description} />
+    <meta name="theme-color" content="#0A2540" />
+    <title>Fraktal 3D | {title}</title>
+  </head>
+  <body class="bg-background-base font-sans text-text-primary">
+    <slot />
+  </body>
+</html>

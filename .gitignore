@@ -1,0 +1,81 @@
+# ============================================================
+# Dependencias y artefactos de build
+# ============================================================
+node_modules/
+.pnpm-store/
+dist/
+.astro/
+*.tsbuildinfo
+
+# ============================================================
+# Entorno y secretos
+# ============================================================
+.env
+.env.*
+!.env.example
+*.local
+*.pem
+*.key
+*.p12
+*.pfx
+*.crt
+id_rsa*
+.ssh/
+.npmrc
+
+# Supabase local / CLI
+supabase/.temp/
+supabase/.branches/
+supabase/.env
+supabase/.env.*
+
+# Vercel
+.vercel/
+.vercel
+
+# ============================================================
+# Archivos locales y temporales
+# ============================================================
+.playwright-mcp/
+coverage/
+test-results/
+playwright-report/
+.cache/
+.tmp/
+*.log
+*.tmp
+*.bak
+*.swp
+*~
+.DS_Store
+Thumbs.db
+
+# Editores
+.idea/
+.vscode/
+
+# ============================================================
+# Archivos heredados / pesados / con datos personales
+# ============================================================
+# Backup original del proyecto y dump antiguo de la base
+*.zip
+*.rar
+*.7z
+/script clubestDB*.sql
+
+# Hoja de trabajo con datos personales del proyecto formativo
+*.xlsm
+*.xls
+/formato-productivo*
+
+# Documentación generada por el build antiguo (no la documentación del proyecto)
+/docs/*
+!/docs/db/
+!/docs/db/**
+!/docs/db-audit.md
+!/docs/ecommerce-3d-data-model.md
+
+# Bases de datos locales
+*.sqlite
+*.sqlite3
+*.db

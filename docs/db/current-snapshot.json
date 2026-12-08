@@ -1,0 +1,65 @@
+{
+  "captured_at": "2026-12-07",
+  "project_ref": "wtrocjejoafomvgntghz",
+  "note": "Snapshot de referencia generado con Supabase MCP. No es un pg_dump completo; no contiene claves ni secretos. Sirve para comparar antes/después de la migración.",
+  "counts": {
+    "clients": 2,
+    "roles": 3,
+    "profiles": 4,
+    "products": 5,
+    "sales": 14,
+    "sale_details": 6,
+    "payments": 1,
+    "memberships": 0,
+    "trainings": 2,
+    "user_training": 0,
+    "documents": 2,
+    "notifications": 0
+  },
+  "roles": [
+    { "id_role": "997329cf-fe17-470f-9121-7bcc26651933", "name": "ADMIN" },
+    { "id_role": "8db8b52c-0331-4284-8f0b-69ca94558069", "name": "COACH" },
+    { "id_role": "f82da42a-567c-4c1d-a62b-157278502a34", "name": "MEMBER" }
+  ],
+  "clients": [
+    {
+      "id_client": "6b5a8c33-fa0e-4aeb-b1e8-c99b789de846",
+      "name": "Arquería CAM",
+      "products": 1,
+      "profiles": 1
+    },
+    {
+      "id_client": "61018d17-beb6-42ef-9665-e9a6269639b0",
+      "name": "Jaguares",
+      "products": 4,
+      "profiles": 3
+    }
+  ],
+  "profiles": [
+    { "id": "b8a70c84-9a9e-438b-b3ba-d31422b6c2d8", "email": "test@gmail.com", "client": "Jaguares", "role": "ADMIN", "first_name": "sgv", "last_name": "Tester1", "is_active": true },
+    { "id": "d1d400ac-041a-4f71-a3dc-7ea420435d3c", "email": "coach@gmail.com", "client": "Jaguares", "role": "MEMBER", "first_name": "coach1", "last_name": "", "is_active": true },
+    { "id": "b4455bac-8828-4cef-8baa-aba094117799", "email": "club2@gmail.com", "client": "Jaguares", "role": "MEMBER", "first_name": "Sebas", "last_name": "", "is_active": true },
+    { "id": "e67033d8-2d2a-4a88-bd36-35d1091d4a22", "email": "clientbuser@gmail.com", "client": "Arquería CAM", "role": "ADMIN", "first_name": "clientB1", "last_name": "", "is_active": true }
+  ],
+  "products": [
+    { "id_product": "4dbb2b3c-7b92-48bd-81fc-69c003825130", "client": "Arquería CAM", "name": "arco compesto", "price": 80000, "stock": 16 },
+    { "id_product": "40fa6c39-a35a-478e-ac0e-3eae21e2a5a8", "client": "Jaguares", "name": "Arco Profesional", "price": 249.99, "stock": 10 },
+    { "id_product": "8c8e85db-9ef8-4854-8986-6753819f831d", "client": "Jaguares", "name": "Flechas", "price": 800000, "stock": 24 },
+    { "id_product": "f3b223a2-dc22-4799-ba06-30067ca8ee0a", "client": "Jaguares", "name": "protector", "price": 10000, "stock": 13 },
+    { "id_product": "4774ff91-1d3f-4cf1-a5ef-47b6f45e4a55", "client": "Jaguares", "name": "tap", "price": 123, "stock": 3 }
+  ],
+  "storage": {
+    "buckets": ["avatars", "documents", "products"],
+    "legacy_objects": [
+      "avatars/{client}/{user}.{ext}",
+      "documents/{client}/{timestamp}_{file}",
+      "products/{client}/{product}.{ext}"
+    ]
+  },
+  "legacy_notes": [
+    "Roles actuales: ADMIN, COACH, MEMBER. No existe F3D.",
+    "No hay historial de migraciones en Supabase (list_migrations vacío).",
+    "Las migraciones locales están en src/supabase/migrations y no reproducen el esquema actual.",
+    "Los archivos de storage son de arquería/gimnasio y deben reemplazarse o limpiarse."
+  ]
+}

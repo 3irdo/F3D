@@ -1,0 +1,12 @@
+---
+import HtmlLayout from "../layouts/HtmlLayout.astro";
+import { LoginForm } from "../components/forms/LoginForm";
+import { ContactSection } from "../components/landing/ContactSection";
+---
+
+<HtmlLayout title="Iniciar sesión">
+  <main class="flex-grow flex justify-center items-center py-16 px-4">
+    <LoginForm client:load />
+  </main>
+  <ContactSection />
+</HtmlLayout>

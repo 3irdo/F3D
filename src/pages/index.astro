@@ -1,0 +1,16 @@
+---
+import HtmlLayout from '../layouts/HtmlLayout.astro';
+import { LandingNavbar } from '../components/navigation/LandingNavbar';
+import { AboutSection } from '../components/landing/AboutSection';
+import { ContactSection } from '../components/landing/ContactSection';
+import HeroSection from '../components/landing/HeroSection.astro';
+import { ProductsSection } from '../components/landing/ProductsSection';
+---
+
+<HtmlLayout title="Inicio">
+  <LandingNavbar client:load />
+  <HeroSection />
+  <AboutSection />
+  <ProductsSection />
+  <ContactSection />
+</HtmlLayout>

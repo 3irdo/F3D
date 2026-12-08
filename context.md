@@ -1,0 +1,112 @@
+# Fraktal 3D — Contexto de desarrollo
+
+> Documento compacto para continuidad entre sesiones. Léelo antes de planificar.
+> `PROJECT_CONTEXT.md` describe el proyecto anterior (Clubest / arquería): su información de Supabase y RLS sigue siendo útil hasta que se migre el dominio, pero **no** es la fuente de verdad del producto actual.
+
+## Objetivo
+
+Fraktal 3D será una plataforma web con dos modelos:
+
+- **B2B:** e-commerce SaaS para empresas de impresión 3D que venden mobiliario impreso en 3D. Catálogo, pedidos, personalización y seguimiento.
+- **B2C:** configurador de estanterías modulares que genera un archivo STL listo para imprimir.
+
+Fraktal 3D **no fabrica ni vende mobiliario directamente** y **no cobra comisiones**. Ingresos: suscripción B2B y pago por descarga STL B2C. Mercado inicial: Medellín, Antioquia. DPP, AR/WebXR y pasaporte digital quedan fuera del PMV.
+
+## Stack y comandos
+
+- Astro 5.18 (output estático), React 19.2, TypeScript 5.9 (`strict`), TailwindCSS 3.4, Supabase JS 2.106, pnpm.
+- `pnpm install` — dependencias.
+- `pnpm start` — servidor de desarrollo.
+- `pnpm build` — build estático. Es la validación disponible.
+- No hay test runner, lint ni typecheck. No afirmar que hay tests ejecutados.
+
+## Estructura relevante
+
+- `src/pages/*.astro`: rutas Astro.
+- `src/apps/*.tsx`: entrypoints React por feature.
+- `src/components/`: UI por dominio; `ui/` contiene primitivas.
+- `src/context/`: `AuthContext` y `CartContext`.
+- `src/lib/supabase.ts`, `src/lib/api/*.ts`, `src/lib/database.types.ts`.
+- `src/supabase/migrations/`: migraciones heredadas (no reproducen el esquema real).
+- `docs/db-audit.md`: auditoría de la base actual.
+- `docs/ecommerce-3d-data-model.md`: modelo objetivo y plan de migración.
+- `docs/db/current-snapshot.json`: snapshot de referencia de la base.
+- `db/mysql/F3D_schema.sql`: esquema local MySQL 8.0 para el schema `F3D` (espejo de desarrollo, no backend de la app).
+- `src/styles/global.css`, `src/styles/tokens.ts`, `tailwind.config.mjs`: sistema visual.
+- `public/brand/fraktal-icon.png`: icono transparente extraído de `f3dLogo.svg`.
+- `public/favicon.png`.
+
+## Identidad visual aplicada
+
+- Azul principal: `#2880D8` (`primary`).
+- Azul profundo: `#0A2540` (`primary-dark`).
+- Amarillo: `#F8D808` (`accent-yellow` / `secondary`).
+- Oro para texto sobre blanco: `#B8860B` (`accent-gold`).
+- Fondo: `#F5F8FC`; texto: `#10243E`; secundario: `#5B6B7C`.
+- Componente reutilizable: `src/components/ui/BrandLogo.tsx`.
+- El logo original `f3dLogo.svg` es un SVG con PNG embebido; se extrajo y recortó el icono. No usar el SVG completo en web por peso.
+
+## Estado actual (2026-12-07)
+
+- Proyecto montado con `pnpm install`; `.env` local con las variables `PUBLIC_*` documentadas. Build correcto.
+- Branding aplicado en landing, navbar, login/register, sidebar, footer y tienda.
+- Landing nueva: propuesta B2B/B2C, icono de marca, catálogo por categorías (estanterías, organizadores, decoración).
+- La tienda sigue siendo dinámica contra Supabase.
+- **Datos heredados:** la base solo tiene `clients` Jaguares / Arquería CAM y productos de arquería. No se modificó la base. El catálogo real de Fraktal 3D está pendiente.
+- **Módulos heredados:** entrenamientos, membresías, pagos y documentos siguen siendo del dominio gimnasio/club. No renombrarlos sin migrar la lógica.
+- Email de contacto provisional: `contacto@fraktal3d.co`.
+
+## Base de datos actual (auditada 2026-12-07)
+
+- Proyecto Supabase: `wtrocjejoafomvgntghz` (MCP en modo lectura). No se modificó.
+- Tenants: **Jaguares** y **Arquería CAM**. 4 perfiles, 5 productos de arquería, 14 ventas, 1 pago, 2 entrenamientos, 2 documentos.
+- Roles: ADMIN, COACH, MEMBER. **No existe F3D.**
+- `test@gmail.com` es ADMIN de Jaguares; `clientbuser@gmail.com` es ADMIN de Arquería CAM.
+- RLS con problemas: `profiles` visible para todo autenticado; escrituras sin control de rol; `sale_details`/`user_training` sin políticas; storage demasiado permisivo; funciones sin `search_path` fijo.
+- `list_migrations` está vacío y las migraciones locales no reproducen el esquema real.
+- El detalle está en `docs/db-audit.md`; el modelo objetivo, en `docs/ecommerce-3d-data-model.md`.
+
+## Decisiones
+
+- Mantener Astro 5 + React 19 + Supabase; no introducir Next.js.
+- Las islas React usan `client:load`; el SEO/landing se renderiza con Astro.
+- Rutas internas siempre con `withBase()`; no hardcodear base.
+- Aislamiento multi-tenant: toda consulta de datos de tenant debe filtrar por `client_id`.
+- Estilo de API: un archivo CRUD explícito por tabla, `console.error(error)` y `throw error`.
+- La landing usa un escaparate estático de categorías para no exponer productos heredados; la tienda seguirá dinámica hasta cargar el catálogo 3D.
+- F3D será un rol de plataforma (`client_id = NULL`), no un tenant.
+- Reutilizar `clients`, `profiles`, `products`, `payments`, `documents` y `notifications`; transformar `sales`/`sale_details` en pedidos y `memberships` en suscripciones.
+- Antes de tocar Supabase: snapshot, línea base de migraciones y confirmación de las decisiones pendientes.
+
+## Próximos pasos
+
+1. Confirmar las decisiones del modelo: F3D definitivo, archivar vs. borrar arquería, nombres de tenants, pasarela de pago y generación STL.
+2. Crear la línea base reproducible en `supabase/migrations/`.
+3. Aplicar la migración de fundación (F3D, planes, categorías, tablas STL, auditoría).
+4. Migrar datos de arquería a 3D y endurecer RLS/storage.
+5. Adaptar frontend y API al nuevo modelo.
+6. Implementar el configurador B2C y la generación/descarga de STL.
+7. Añadir Playwright/Vitest antes de desarrollar flujos críticos.
+8. Definir dominio de despliegue; `astro.config.mjs` ya no contiene la URL antigua de Clubest.
+
+## Repositorio y despliegue
+
+- `.gitignore` endurecido: ignora `.env`, `node_modules`, `dist`, `.astro`, `.vercel`, `supabase/.temp`, backups `.zip`, hojas `.xlsm` con datos personales, dump antiguo, documentación generada y bases locales.
+- `.env.example` documenta las variables necesarias sin secretos.
+- Hosting previsto: **Vercel** (Astro estático). Configurar `PUBLIC_SUPABASE_URL` y `PUBLIC_SUPABASE_ANON_KEY` en Vercel, nunca en el repo.
+- Base de datos prevista: **Supabase/Postgres**. Pendiente crear línea base de migraciones en `supabase/migrations/` y aplicar el modelo 3D.
+
+## Entorno local MySQL
+
+- MySQL 8.0.46 está activo en `localhost:3306`; el schema `F3D` existe.
+- Se creó `db/mysql/F3D_schema.sql` con el modelo 3D: tenants, roles F3D/ADMIN/CUSTOMER, planes, suscripciones, catálogo, pedidos, pagos, configurador STL, producción y auditoría.
+- El script está validado sintácticamente con un parser MySQL (41 sentencias). La ejecución la hará el usuario desde Workbench; la CLI no tiene credenciales. Workbench tiene las conexiones `root` y `3ird`.
+- Verificación posterior: `db/mysql/verify.sql`.
+- MySQL local **no reemplaza** Supabase Auth/Storage/RLS. La app sigue usando Supabase hasta que se defina una capa API.
+
+## Limitaciones
+
+- No hay tests ni `node_modules` versionado; no se ejecutó una suite de pruebas.
+- El MCP de Supabase del proyecto está en modo lectura.
+- La base actual no representa el catálogo final.
+- `PROJECT_CONTEXT.md` y partes de `AGENTS.md` pueden mencionar el dominio anterior; este archivo manda para el estado actual.

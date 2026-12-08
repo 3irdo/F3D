@@ -104,7 +104,7 @@ Fraktal 3D **no fabrica ni vende mobiliario directamente** y **no cobra comision
 ## Supabase F3DB — aplicado (2026-12-08)
 
 - Proyecto: `smzexmtukiagkvduyigt` (F3DB), región `us-east-1`.
-- Migraciones aplicadas: `fraktal3d_core`, `fraktal3d_rls`, `fraktal3d_seed`, `fraktal3d_security_hardening`, `fraktal3d_product_images`, `fraktal3d_dashboard_complete`, `fraktal3d_profile_guard_raise`, `fraktal3d_place_order`, `fraktal3d_security_fixes`, `fraktal3d_manager_role`, `fraktal3d_fix_manager_clients`, `fraktal3d_guest_checkout`.
+- Migraciones aplicadas: `fraktal3d_core`, `fraktal3d_rls`, `fraktal3d_seed`, `fraktal3d_security_hardening`, `fraktal3d_product_images`, `fraktal3d_dashboard_complete`, `fraktal3d_profile_guard_raise`, `fraktal3d_place_order`, `fraktal3d_security_fixes`, `fraktal3d_manager_role`, `fraktal3d_fix_manager_clients`, `fraktal3d_guest_checkout`, `fraktal3d_customer_model_tracking`.
 - 17 tablas: roles, clients, profiles, plans, subscriptions, product_categories, products, orders, order_items, payments, documents, notifications, shelf_configurations, stl_files, stl_downloads, production_jobs, audit_log.
 - Datos: 2 clientes (Fraktal Lab, Nodo 3D), 5 perfiles, 7 productos, 5 categorías, 3 planes, 2 suscripciones, 4 pedidos + 6 ítems, 4 pagos, 4 documentos, 5 notificaciones.
 - RLS activo; anon solo lee clients activos, products activos, roles y planes activos. `profiles` no es visible para anon ni para otros tenants.
@@ -117,7 +117,7 @@ Fraktal 3D **no fabrica ni vende mobiliario directamente** y **no cobra comision
 
 ## Dashboard completado (2026-12-08)
 
-- Rutas: `/dashboard`, `/orders` (nueva), `/payments`, `/documents`, `/profile`, `/admin`, `/store`.
+- Rutas: `/dashboard`, `/orders`, `/payments`, `/documents`, `/profile`, `/admin`, `/store`, `/seguimiento` (pública).
 - F3D es plataforma: selector de tenant en Pedidos, Pagos, Documentos, Inventario y Usuarios; Empresas (crear/editar/activar) y suscripciones visibles.
 - ADMIN de tenant: inventario, categorías, usuarios, pagos, documentos y pedidos de su tenant. MANAGER: CRUD de inventario/categorías, pedidos (ver y cambiar estado), documentos y alta de CUSTOMER; sin pagos, empresas ni edición de roles/estados. CUSTOMER: sus pedidos/pagos/documentos.
 - Tienda multitenant: cualquier visitante o usuario ve el catálogo global con selector "Todas las empresas" o por empresa. El checkout solo acepta productos del tenant del usuario; el carrito bloquea ítems de otra empresa con un mensaje claro.
@@ -134,12 +134,14 @@ Fraktal 3D **no fabrica ni vende mobiliario directamente** y **no cobra comision
 | Acción | F3D | ADMIN | MANAGER | CUSTOMER |
 |---|---|---|---|---|
 | Empresas / suscripciones | ✅ | ❌ | ❌ | ❌ |
-| Selector de tenant | ✅ | propio | propio | propio |
+| Selector de tenant | ✅ | propio | propio | — |
+| Comprar en cualquier empresa | ✅ | ✅ | ✅ | ✅ |
+| Seguimiento público (número + email) | ✅ | ✅ | ✅ | ✅ |
 | Inventario (crear/editar/borrar) | ✅ | ✅ | ✅ | ❌ |
 | Categorías (CRUD) | ✅ | ✅ | ✅ | ❌ |
-| Pedidos (ver / cambiar estado) | ✅ | ✅ | ✅ | solo propios |
-| Pagos | ✅ | ✅ | ❌ | solo propios |
-| Documentos | ✅ | ✅ | ✅ | solo propios |
+| Pedidos (ver / cambiar estado) | ✅ | ✅ | ✅ | propios, todas las empresas |
+| Pagos | ✅ | ✅ | ❌ | propios |
+| Documentos | ✅ | ✅ | ✅ | ❌ |
 | Usuarios: crear | cualquiera | CUSTOMER/MANAGER | CUSTOMER | ❌ |
 | Usuarios: editar rol/estado | ✅ | ✅ | ❌ | ❌ |
 
@@ -160,6 +162,17 @@ Fraktal 3D **no fabrica ni vende mobiliario directamente** y **no cobra comision
 - UI: `CartDrawer` muestra el formulario de invitado cuando no hay sesión; Pedidos y Dashboard muestran nombre, email, teléfono, dirección y badge "Invitado".
 - El invitado no puede consultar sus pedidos después (no tiene sesión) ni recibe correo de confirmación; Resend sigue pendiente.
 
+## Modelo de cliente y seguimiento (2026-12-08)
+
+- `CUSTOMER` se mantiene como rol de comprador. `profiles.client_id` es solo la tienda de origen y **no limita compras**. Los clientes nuevos se registran sin empresa (`client_id = null`); los existentes conservan su tienda de origen.
+- Perfil básico: `first_name`, `last_name`, `email`, `phone`, `address`, `city`, `department`, `country` (default `Colombia`), `document_type`, `document_number`.
+- `place_order` autenticado es multi-tenant: agrupa por empresa, crea una orden por tenant con `customer_id = auth.uid()`, usa precios reales, descuenta stock y devuelve todas las órdenes.
+- `track_order(p_order_number, p_email)` es público: exige que el email coincida con `guest_email` o con el email del perfil del cliente; devuelve estado, fecha, total, empresa e ítems, sin datos personales.
+- UI: `/seguimiento` con formulario número + email; enlaces en navbar y footer; el éxito de invitado enlaza a seguimiento con el número precargado.
+- Cliente registrado ve Dashboard (resumen de sus pedidos), Pedidos (todas las empresas), Pagos (sus recibos), Tienda y Perfil. No ve Documentos ni Administración.
+- Registro: sin selector de empresa; incluye dirección, ciudad, departamento, país y documento (opcional).
+- El panel de staff (ADMIN/MANAGER/F3D) sigue viendo invitados con nombre, email, teléfono y dirección en el detalle del pedido.
+
 ## Entorno local MySQL
 
 - MySQL 8.0.46 está activo en `localhost:3306`; el schema `F3D` existe.
@@ -177,5 +190,7 @@ Fraktal 3D **no fabrica ni vende mobiliario directamente** y **no cobra comision
 - Eliminar un perfil desde la UI no existe: se desactiva la cuenta (el usuario de `auth.users` se conserva).
 - MANAGER no puede leer `subscriptions` ni insertar notificaciones para otros usuarios por RLS: la tarjeta de suscripción no se muestra y la alerta de stock bajo al editar producto se omite para ese rol.
 - La Edge Function `admin-create-user` está desplegada en F3DB; si se recrea el proyecto, hay que volver a desplegarla (`supabase/functions/admin-create-user`).
-- El checkout invitado no envía correo de confirmación (Resend pendiente) y el invitado no puede consultar el pedido después; solo ve los números al finalizar. La RPC pública está limitada por correo/hora, pero no tiene captcha.
+- El checkout invitado no envía correo de confirmación (Resend pendiente). El invitado puede consultar el estado en `/seguimiento` con número + email, pero no tiene historial de cuenta.
+- `place_order_guest` limita a 5 pedidos/hora por correo; `track_order` no tiene captcha ni rate limit (solo exige número + email exactos).
+- Los clientes nuevos quedan con `client_id = null`: ven Pagos propios, pero no Documentos ni Administración. Si un tenant necesita adjuntar documentos a un cliente, debe crearlo desde su panel (conserva `client_id`).
 - `PROJECT_CONTEXT.md` y partes de `AGENTS.md` pueden mencionar el dominio anterior; este archivo manda para el estado actual.

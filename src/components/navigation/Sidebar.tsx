@@ -123,7 +123,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ currentPath = '/dashboard', mo
       title: 'Catálogo',
       items: [
         { icon: ShoppingBag, label: 'Tienda', path: withBase('/store'), roles: [ROLE_NAMES.F3D, ROLE_NAMES.ADMIN, ROLE_NAMES.MANAGER, ROLE_NAMES.CUSTOMER] },
-        { icon: FileText, label: 'Documentos', path: withBase('/documents'), roles: [ROLE_NAMES.F3D, ROLE_NAMES.ADMIN, ROLE_NAMES.MANAGER, ROLE_NAMES.CUSTOMER] }
+        { icon: FileText, label: 'Documentos', path: withBase('/documents'), roles: [ROLE_NAMES.F3D, ROLE_NAMES.ADMIN, ROLE_NAMES.MANAGER] }
       ]
     },
     {

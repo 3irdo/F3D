@@ -1,40 +1,45 @@
-import React, { useState, useEffect } from 'react'
+import React, { useState } from 'react'
 import { Button } from '../ui/Button'
 import { Input } from '../ui/Input'
 import { withBase } from '../../lib/withBase'
 import { register } from '../../lib/auth'
-import { getClients } from '../../lib/api/clients'
 import { BrandLogo } from '../ui/BrandLogo'
 
+const DOCUMENT_TYPES = [
+  { value: '', label: 'Sin documento (opcional)' },
+  { value: 'CC', label: 'Cédula de ciudadanía (CC)' },
+  { value: 'CE', label: 'Cédula de extranjería (CE)' },
+  { value: 'NIT', label: 'NIT' },
+  { value: 'PASAPORTE', label: 'Pasaporte' },
+  { value: 'OTRO', label: 'Otro' },
+]
+
+const initialForm = {
+  fullName: '',
+  email: '',
+  phone: '',
+  address: '',
+  city: '',
+  department: '',
+  country: 'Colombia',
+  documentType: '',
+  documentNumber: '',
+  password: '',
+  confirmPassword: '',
+}
+
 export const RegisterForm: React.FC = () => {
-  const [formData, setFormData] = useState({
-    fullName: '',
-    email: '',
-    phone: '',
-    password: '',
-    confirmPassword: ''
-  })
-  const [clients, setClients] = useState<{ id_client: string; name: string }[]>([])
-  const [selectedClient, setSelectedClient] = useState('')
+  const [formData, setFormData] = useState(initialForm)
   const [isLoading, setIsLoading] = useState(false)
-  const [loadingClients, setLoadingClients] = useState(true)
   const [errorMsg, setErrorMsg] = useState('')
   const [successMsg, setSuccessMsg] = useState('')
 
-  useEffect(() => {
-    getClients()
-      .then((data) => {
-        setClients(data)
-        if (data.length > 0) setSelectedClient(data[0].id_client)
-      })
-      .catch(() => setErrorMsg('Error al cargar las empresas'))
-      .finally(() => setLoadingClients(false))
-  }, [])
-
-  const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleChange = (
+    e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>
+  ) => {
     setFormData({
       ...formData,
-      [e.target.name]: e.target.value
+      [e.target.name]: e.target.value,
     })
   }
 
@@ -42,11 +47,6 @@ export const RegisterForm: React.FC = () => {
     e.preventDefault()
     setErrorMsg('')
     setSuccessMsg('')
-
-    if (!selectedClient) {
-      setErrorMsg('Selecciona una empresa')
-      return
-    }
 
     if (formData.password !== formData.confirmPassword) {
       setErrorMsg('Las contraseñas no coinciden')
@@ -61,7 +61,12 @@ export const RegisterForm: React.FC = () => {
         password: formData.password,
         fullName: formData.fullName,
         phone: formData.phone,
-        clientId: selectedClient,
+        address: formData.address,
+        city: formData.city,
+        department: formData.department,
+        country: formData.country,
+        documentType: formData.documentType || undefined,
+        documentNumber: formData.documentNumber || undefined,
       })
 
       if (result.session) {
@@ -73,13 +78,7 @@ export const RegisterForm: React.FC = () => {
       setSuccessMsg(
         'Cuenta creada. Revisa tu correo y confirma el enlace antes de iniciar sesión.'
       )
-      setFormData({
-        fullName: '',
-        email: '',
-        phone: '',
-        password: '',
-        confirmPassword: ''
-      })
+      setFormData(initialForm)
     } catch (err: any) {
       const message = err?.message ?? ''
       if (message.toLowerCase().includes('already registered')) {
@@ -93,86 +92,144 @@ export const RegisterForm: React.FC = () => {
   }
 
   return (
-    <div className="bg-surface border border-line rounded-xl p-8 md:p-10 w-full max-w-md">
+    <div className="bg-surface border border-line rounded-xl p-8 md:p-10 w-full max-w-2xl">
       <div className="text-center mb-8">
         <div className="flex justify-center mb-4">
           <BrandLogo size="lg" />
         </div>
         <h1 className="text-2xl font-semibold text-ink mb-1 tracking-tight">Crea tu cuenta</h1>
-        <h2 className="text-sm text-ink-muted">Empieza a comprar o vender en Fraktal 3D</h2>
+        <h2 className="text-sm text-ink-muted">Compra en cualquier empresa de Fraktal 3D</h2>
       </div>
 
       <form onSubmit={handleSubmit} className="space-y-5">
-        <div>
-          <label htmlFor="register-company" className="block text-sm font-medium text-ink mb-1">Empresa</label>
-          {loadingClients ? (
-            <div className="input-field text-sm text-ink-muted flex items-center gap-2">
-              <div className="w-4 h-4 border-2 border-brand-strong border-t-transparent rounded-full animate-spin" />
-              Cargando empresas...
-            </div>
-          ) : (
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <Input
+            type="text"
+            name="fullName"
+            label="Nombre completo"
+            placeholder="Juan Pérez"
+            value={formData.fullName}
+            onChange={handleChange}
+            autoComplete="name"
+            required
+          />
+
+          <Input
+            type="email"
+            name="email"
+            label="Correo"
+            placeholder="tucorreo@gmail.com"
+            value={formData.email}
+            onChange={handleChange}
+            autoComplete="email"
+            spellCheck={false}
+            required
+          />
+
+          <Input
+            type="tel"
+            name="phone"
+            label="Teléfono"
+            placeholder="+57 300 123 4567"
+            value={formData.phone}
+            onChange={handleChange}
+            autoComplete="tel"
+            required
+          />
+
+          <div className="flex flex-col gap-2">
+            <label htmlFor="register-document-type" className="text-sm font-medium text-ink">
+              Tipo de documento
+            </label>
             <select
-              id="register-company"
-              value={selectedClient}
-              onChange={(e) => setSelectedClient(e.target.value)}
+              id="register-document-type"
+              name="documentType"
+              value={formData.documentType}
+              onChange={handleChange}
               className="input-field"
-              required
+              autoComplete="off"
             >
-              <option value="">Seleccionar empresa</option>
-              {clients.map((c) => (
-                <option key={c.id_client} value={c.id_client}>{c.name}</option>
+              {DOCUMENT_TYPES.map((type) => (
+                <option key={type.value} value={type.value}>
+                  {type.label}
+                </option>
               ))}
             </select>
-          )}
+          </div>
+
+          <Input
+            type="text"
+            name="documentNumber"
+            label="Número de documento (opcional)"
+            value={formData.documentNumber}
+            onChange={handleChange}
+            autoComplete="off"
+          />
+
+          <Input
+            type="text"
+            name="country"
+            label="País"
+            value={formData.country}
+            onChange={handleChange}
+            autoComplete="country-name"
+            required
+          />
+
+          <Input
+            type="text"
+            name="address"
+            label="Dirección"
+            placeholder="Calle 123 #45-67"
+            value={formData.address}
+            onChange={handleChange}
+            autoComplete="street-address"
+            className="sm:col-span-2"
+            required
+          />
+
+          <Input
+            type="text"
+            name="city"
+            label="Ciudad"
+            placeholder="Medellín"
+            value={formData.city}
+            onChange={handleChange}
+            autoComplete="address-level2"
+            required
+          />
+
+          <Input
+            type="text"
+            name="department"
+            label="Departamento"
+            placeholder="Antioquia"
+            value={formData.department}
+            onChange={handleChange}
+            autoComplete="address-level1"
+            required
+          />
+
+          <Input
+            type="password"
+            name="password"
+            label="Contraseña"
+            value={formData.password}
+            onChange={handleChange}
+            autoComplete="new-password"
+            required
+          />
+
+          <Input
+            type="password"
+            name="confirmPassword"
+            label="Confirmar contraseña"
+            value={formData.confirmPassword}
+            onChange={handleChange}
+            autoComplete="new-password"
+            required
+          />
         </div>
-
-        <Input
-          type="text"
-          name="fullName"
-          label="Nombre completo"
-          placeholder="Juan Pérez"
-          value={formData.fullName}
-          onChange={handleChange}
-          required
-        />
-
-        <Input
-          type="email"
-          name="email"
-          label="Correo"
-          placeholder="tucorreo@gmail.com"
-          value={formData.email}
-          onChange={handleChange}
-          required
-        />
-
-        <Input
-          type="tel"
-          name="phone"
-          label="Teléfono"
-          placeholder="+34 612 345 678"
-          value={formData.phone}
-          onChange={handleChange}
-          required
-        />
-
-        <Input
-          type="password"
-          name="password"
-          label="Contraseña"
-          value={formData.password}
-          onChange={handleChange}
-          required
-        />
-
-        <Input
-          type="password"
-          name="confirmPassword"
-          label="Confirmar contraseña"
-          value={formData.confirmPassword}
-          onChange={handleChange}
-          required
-        />
 
         {successMsg && (
           <p role="status" className="border border-success/20 bg-success/10 text-success p-3 rounded-lg text-sm font-medium text-center">

@@ -12,6 +12,12 @@ export interface ProfileUpdates {
   id_role?: string
   is_active?: boolean
   image_url?: string
+  address?: string
+  city?: string
+  department?: string
+  country?: string
+  document_type?: string
+  document_number?: string
 }
 
 function scopeByClient<T>(query: T, clientId?: string | null): T {

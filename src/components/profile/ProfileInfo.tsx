@@ -10,6 +10,15 @@ import { useAuth } from '../../context/AuthContext';
 import { updateProfile, uploadProfileImage } from '../../lib/api/profiles';
 import { supabase } from '../../lib/supabase';
 
+const DOCUMENT_TYPES = [
+  { value: '', label: 'Sin documento' },
+  { value: 'CC', label: 'Cédula de ciudadanía (CC)' },
+  { value: 'CE', label: 'Cédula de extranjería (CE)' },
+  { value: 'NIT', label: 'NIT' },
+  { value: 'PASAPORTE', label: 'Pasaporte' },
+  { value: 'OTRO', label: 'Otro' },
+]
+
 export const ProfileInfo: React.FC = () => {
   const { user, profile, isLoading, refreshProfile } = useAuth();
   const [saving, setSaving] = useState(false);
@@ -27,7 +36,13 @@ export const ProfileInfo: React.FC = () => {
   const [formData, setFormData] = useState({
     first_name: '',
     last_name: '',
-    phone: ''
+    phone: '',
+    address: '',
+    city: '',
+    department: '',
+    country: 'Colombia',
+    document_type: '',
+    document_number: ''
   });
 
   useEffect(() => {
@@ -35,12 +50,20 @@ export const ProfileInfo: React.FC = () => {
       setFormData({
         first_name: profile.first_name ?? '',
         last_name: profile.last_name ?? '',
-        phone: profile.phone ?? ''
+        phone: profile.phone ?? '',
+        address: profile.address ?? '',
+        city: profile.city ?? '',
+        department: profile.department ?? '',
+        country: profile.country ?? 'Colombia',
+        document_type: profile.document_type ?? '',
+        document_number: profile.document_number ?? ''
       });
     }
   }, [profile])
 
-  const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleChange = (
+    e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>
+  ) => {
     setFormData({ ...formData, [e.target.name]: e.target.value });
   };
 
@@ -56,7 +79,13 @@ export const ProfileInfo: React.FC = () => {
       await updateProfile(profile.id, {
         first_name: formData.first_name,
         last_name: formData.last_name,
-        phone: formData.phone
+        phone: formData.phone,
+        address: formData.address || undefined,
+        city: formData.city || undefined,
+        department: formData.department || undefined,
+        country: formData.country || undefined,
+        document_type: formData.document_type || undefined,
+        document_number: formData.document_number || undefined
       }, profile.client_id);
 
       await refreshProfile();
@@ -211,6 +240,61 @@ export const ProfileInfo: React.FC = () => {
               name="phone"
               value={formData.phone}
               onChange={handleChange}
+              autoComplete="tel"
+            />
+            <Input
+              label="Dirección"
+              name="address"
+              value={formData.address}
+              onChange={handleChange}
+              autoComplete="street-address"
+              className="md:col-span-2"
+            />
+            <Input
+              label="Ciudad"
+              name="city"
+              value={formData.city}
+              onChange={handleChange}
+              autoComplete="address-level2"
+            />
+            <Input
+              label="Departamento"
+              name="department"
+              value={formData.department}
+              onChange={handleChange}
+              autoComplete="address-level1"
+            />
+            <Input
+              label="País"
+              name="country"
+              value={formData.country}
+              onChange={handleChange}
+              autoComplete="country-name"
+            />
+            <div className="flex flex-col gap-2">
+              <label htmlFor="profile-document-type" className="text-sm font-medium text-ink">
+                Tipo de documento
+              </label>
+              <select
+                id="profile-document-type"
+                name="document_type"
+                value={formData.document_type}
+                onChange={handleChange}
+                className="input-field"
+              >
+                {DOCUMENT_TYPES.map((type) => (
+                  <option key={type.value} value={type.value}>
+                    {type.label}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <Input
+              label="Número de documento"
+              name="document_number"
+              value={formData.document_number}
+              onChange={handleChange}
+              autoComplete="off"
             />
             <Input
               label="Rol"

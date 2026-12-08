@@ -18,27 +18,32 @@ import {
 export const RecentActivity: React.FC = () => {
   const { profile, hasRole } = useAuth();
   const isF3D = hasRole(ROLE_NAMES.F3D);
+  const isCustomer = hasRole(ROLE_NAMES.CUSTOMER);
   const scope = useTenantScope();
 
   const { data: orders, isLoading, error, reload } = useData<any[]>(
     async () => {
-      if (!profile || scope.loading) return [];
+      if (!profile || (!isCustomer && scope.loading)) return [];
       if (isF3D) {
         const recent = await getRecentOrders(5);
         return recent ?? [];
+      }
+      if (isCustomer) {
+        const customerOrders = await getOrders(null);
+        return (customerOrders ?? []).slice(0, 5);
       }
       if (!scope.clientId) return [];
       const tenantOrders = await getOrders(scope.clientId);
       return (tenantOrders ?? []).slice(0, 5);
     },
-    [profile?.id, isF3D, scope.clientId, scope.loading]
+    [profile?.id, isF3D, isCustomer, scope.clientId, scope.loading]
   );
 
   if (!profile) return <LoadingSpinner message="Cargando perfil..." />;
-  if (scope.loading || isLoading) return <LoadingSpinner message="Cargando actividad..." />;
+  if ((!isCustomer && scope.loading) || isLoading) return <LoadingSpinner message="Cargando actividad..." />;
   if (error) return <ErrorMessage message={error} onRetry={reload} />;
 
-  if (!isF3D && !scope.clientId) {
+  if (!isF3D && !isCustomer && !scope.clientId) {
     return (
       <div className="rounded-xl border border-line bg-surface">
         <div className="border-b border-line p-5">
@@ -91,7 +96,9 @@ export const RecentActivity: React.FC = () => {
                 <div className="min-w-0">
                   <p className="truncate text-sm font-medium text-ink">
                     {order.order_number}
-                    {isF3D && order.clients?.name ? ` · ${order.clients.name}` : ''}
+                    {(isF3D || isCustomer) && order.clients?.name
+                      ? ` · ${order.clients.name}`
+                      : ''}
                   </p>
                   <p className="mt-0.5 text-xs text-ink-muted">
                     {customerName} · {formatDate(order.created_at)}

@@ -671,8 +671,14 @@ export type Database = {
       }
       profiles: {
         Row: {
+          address: string | null
+          city: string | null
           client_id: string | null
+          country: string | null
           created_at: string
+          department: string | null
+          document_number: string | null
+          document_type: string | null
           email: string | null
           first_name: string
           id: string
@@ -685,8 +691,14 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          address?: string | null
+          city?: string | null
           client_id?: string | null
+          country?: string | null
           created_at?: string
+          department?: string | null
+          document_number?: string | null
+          document_type?: string | null
           email?: string | null
           first_name: string
           id: string
@@ -698,8 +710,14 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          address?: string | null
+          city?: string | null
           client_id?: string | null
+          country?: string | null
           created_at?: string
+          department?: string | null
+          document_number?: string | null
+          document_type?: string | null
           email?: string | null
           first_name?: string
           id?: string
@@ -1123,6 +1141,10 @@ export type Database = {
       place_order: { Args: { p_items: Json; p_notes?: string }; Returns: Json }
       place_order_guest: {
         Args: { p_guest: Json; p_items: Json; p_notes?: string }
+        Returns: Json
+      }
+      track_order: {
+        Args: { p_email: string; p_order_number: string }
         Returns: Json
       }
     }

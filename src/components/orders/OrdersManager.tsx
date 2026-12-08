@@ -22,12 +22,18 @@ export const OrdersManager: React.FC = () => {
   const isF3D = hasRole(ROLE_NAMES.F3D)
   const isAdmin = hasRole(ROLE_NAMES.ADMIN)
   const isManager = hasRole(ROLE_NAMES.MANAGER)
+  const isCustomer = hasRole(ROLE_NAMES.CUSTOMER)
   const canManage = isF3D || isAdmin || isManager
 
   const scope = useTenantScope()
   const { data: orders, isLoading, error, reload } = useData(
-    () => (scope.loading || !scope.clientId ? Promise.resolve([]) : getOrders(scope.clientId)),
-    [scope.clientId, scope.loading]
+    () => {
+      if (!profile) return Promise.resolve([])
+      if (isCustomer) return getOrders(null)
+      if (scope.loading || !scope.clientId) return Promise.resolve([])
+      return getOrders(scope.clientId)
+    },
+    [profile?.id, isCustomer, scope.clientId, scope.loading]
   )
 
   const [expanded, setExpanded] = useState<Record<string, boolean>>({})
@@ -71,26 +77,30 @@ export const OrdersManager: React.FC = () => {
   }
 
   if (!profile) return <LoadingSpinner message="Cargando perfil..." />
-  if (scope.error) return <ErrorMessage message={scope.error} />
-  if (scope.loading || isLoading) return <LoadingSpinner message="Cargando pedidos..." />
+  if (!isCustomer && scope.error) return <ErrorMessage message={scope.error} />
+  if ((!isCustomer && scope.loading) || isLoading) return <LoadingSpinner message="Cargando pedidos..." />
   if (error) return <ErrorMessage message={error} onRetry={reload} />
 
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Pedidos"
+        title={isCustomer ? 'Mis pedidos' : 'Pedidos'}
         description={
-          isF3D
-            ? 'Pedidos de la empresa seleccionada.'
-            : 'Pedidos registrados en tu empresa.'
+          isCustomer
+            ? 'Tus pedidos en todas las empresas.'
+            : isF3D
+              ? 'Pedidos de la empresa seleccionada.'
+              : 'Pedidos registrados en tu empresa.'
         }
         actions={
-          <TenantSelect
-            isF3D={scope.isF3D}
-            clients={scope.clients}
-            value={scope.clientId}
-            onChange={scope.setClientId}
-          />
+          isCustomer ? undefined : (
+            <TenantSelect
+              isF3D={scope.isF3D}
+              clients={scope.clients}
+              value={scope.clientId}
+              onChange={scope.setClientId}
+            />
+          )
         }
       />
 
@@ -100,7 +110,7 @@ export const OrdersManager: React.FC = () => {
         </div>
       )}
 
-      {!scope.clientId ? (
+      {!isCustomer && !scope.clientId ? (
         <Card className="p-5 sm:p-6">
           <p className="text-sm text-ink-muted">
             No hay una empresa seleccionada. {isF3D ? 'Elige un tenant para ver sus pedidos.' : 'Tu perfil no tiene empresa asignada.'}

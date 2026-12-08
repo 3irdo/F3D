@@ -6,7 +6,7 @@ import { ROLE_NAMES } from '../context/AuthContext';
 
 export const DocumentsApp: React.FC = () => {
   return (
-    <ReactDashboardLayout currentPath="/documents" allowedRoles={[ROLE_NAMES.F3D, ROLE_NAMES.ADMIN, ROLE_NAMES.MANAGER, ROLE_NAMES.CUSTOMER]}>
+    <ReactDashboardLayout currentPath="/documents" allowedRoles={[ROLE_NAMES.F3D, ROLE_NAMES.ADMIN, ROLE_NAMES.MANAGER]}>
       <DocumentManager />
     </ReactDashboardLayout>
   );

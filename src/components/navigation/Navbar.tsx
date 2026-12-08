@@ -33,6 +33,7 @@ export const Navbar: React.FC<NavbarProps> = ({
 
   const links = [
     { href: withBase('store'), label: 'Tienda' },
+    { href: withBase('seguimiento'), label: 'Seguir pedido' },
     { href: withBase('#nosotros'), label: 'Plataforma' },
     { href: withBase('#contacto'), label: 'Contacto' },
   ];

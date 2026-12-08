@@ -16,6 +16,7 @@ import { withBase } from '../../lib/withBase';
 
 type DashboardData =
   | { mode: 'f3d'; counts: Awaited<ReturnType<typeof getPlatformCounts>> }
+  | { mode: 'customer'; orders: any[] }
   | {
       mode: 'tenant';
       profiles: any[];
@@ -28,15 +29,21 @@ export const DashboardStats: React.FC = () => {
   const { profile, hasRole } = useAuth();
   const isF3D = hasRole(ROLE_NAMES.F3D);
   const isManager = hasRole(ROLE_NAMES.MANAGER);
+  const isCustomer = hasRole(ROLE_NAMES.CUSTOMER);
   const scope = useTenantScope();
 
   const { data, isLoading, error, reload } = useData<DashboardData | null>(
     async () => {
-      if (!profile || scope.loading) return null;
+      if (!profile || (!isCustomer && scope.loading)) return null;
 
       if (isF3D) {
         const counts = await getPlatformCounts();
         return { mode: 'f3d', counts };
+      }
+
+      if (isCustomer) {
+        const orders = await getOrders(null);
+        return { mode: 'customer', orders: orders ?? [] };
       }
 
       if (!scope.clientId) {
@@ -58,14 +65,14 @@ export const DashboardStats: React.FC = () => {
         payments: payments ?? [],
       };
     },
-    [profile?.id, isF3D, isManager, scope.clientId, scope.loading]
+    [profile?.id, isF3D, isManager, isCustomer, scope.clientId, scope.loading]
   );
 
   if (!profile) return <LoadingSpinner message="Cargando perfil..." />;
-  if (scope.loading || isLoading) return <LoadingSpinner message="Cargando estadísticas..." />;
+  if ((!isCustomer && scope.loading) || isLoading) return <LoadingSpinner message="Cargando estadísticas..." />;
   if (error) return <ErrorMessage message={error} onRetry={reload} />;
 
-  if (!isF3D && !scope.clientId) {
+  if (!isF3D && !isCustomer && !scope.clientId) {
     return (
       <Card className="p-5 sm:p-6">
         <h2 className="mb-2 text-xl font-semibold text-ink">Perfil sin empresa</h2>
@@ -103,6 +110,45 @@ export const DashboardStats: React.FC = () => {
           value={counts.orders}
           subtitle={`${counts.pendingOrders} pendientes`}
           icon={ShoppingBag}
+        />
+      </div>
+    );
+  }
+
+  if (data?.mode === 'customer') {
+    const orders = data.orders;
+    const pending = orders.filter((order: any) => order.status === 'PENDING').length;
+    const delivered = orders.filter((order: any) => order.status === 'DELIVERED').length;
+    const totalSpent = orders.reduce(
+      (sum: number, order: any) => sum + Number(order.total ?? 0),
+      0
+    );
+
+    return (
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <StatCard
+          title="Pedidos"
+          value={orders.length}
+          subtitle="Todas las empresas"
+          icon={ShoppingBag}
+        />
+        <StatCard
+          title="Pendientes"
+          value={pending}
+          subtitle="Por confirmar o producir"
+          icon={ClipboardList}
+        />
+        <StatCard
+          title="Entregados"
+          value={delivered}
+          subtitle="Pedidos completados"
+          icon={Package}
+        />
+        <StatCard
+          title="Total comprado"
+          value={formatMoney(totalSpent)}
+          subtitle="Suma de tus pedidos"
+          icon={DollarSign}
         />
       </div>
     );

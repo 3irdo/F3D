@@ -57,19 +57,10 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({ isOpen, onClose }) => {
   const [guestErrors, setGuestErrors] = useState<GuestFormErrors>({});
   const [guestServerError, setGuestServerError] = useState<string | null>(null);
 
-  const canCheckout = Boolean(user && profile?.client_id && profile?.id);
-  const foreignItems = profile?.client_id
-    ? items.filter((item) => item.client_id && item.client_id !== profile.client_id)
-    : [];
-  const mismatchMessage =
-    foreignItems.length > 0
-      ? `Tu carrito incluye productos de otra empresa (${foreignItems
-          .map((item) => item.name)
-          .join(', ')}). Elimínalos para comprar en tu tienda.`
-      : null;
-  const guestCompanyCount = new Set(
-    items.map((item) => item.client_id).filter(Boolean)
-  ).size;
+  const canCheckout = Boolean(user && profile);
+  const companyCount = new Set(items.map((item) => item.client_id).filter(Boolean)).size;
+  const multiCompanyNotice =
+    companyCount > 1 ? `Se crearán ${companyCount} pedidos, uno por empresa.` : null;
 
   const openCheckout = () => {
     setError(null);
@@ -163,33 +154,32 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({ isOpen, onClose }) => {
 
   const handleCheckout = async () => {
     setError(null);
-    if (!user || !profile?.client_id || !profile?.id) {
-      setError('Inicia sesión con una cuenta de empresa para completar la compra.');
-      return;
-    }
-    if (mismatchMessage) {
-      setError(mismatchMessage);
+    if (!user || !profile) {
+      setError('No pudimos cargar tu perfil. Inicia sesión de nuevo.');
       return;
     }
 
     setCheckingOut(true);
     try {
-      const order = await createOrder({
-        client_id: profile.client_id,
-        customer_id: profile.id,
+      const results = await createOrder({
         items: items.map((item) => ({
           product_id: item.id,
           quantity: item.quantity,
-          unit_price: item.price,
         })),
       });
-      setConfirmedOrders([
-        {
+
+      if (!results || results.length === 0) {
+        throw new Error('No se pudieron crear los pedidos.');
+      }
+
+      setConfirmedOrders(
+        results.map((order) => ({
           id_order: order.id_order,
           order_number: order.order_number,
           total: order.total,
-        },
-      ]);
+          client_name: order.client_name,
+        }))
+      );
       clearCart();
     } catch (err: any) {
       console.error(err);
@@ -344,30 +334,35 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({ isOpen, onClose }) => {
             </div>
             <h3 className="mb-2 text-xl font-semibold text-ink">¡Compra realizada!</h3>
 
-            {user ? (
-              <p className="mb-6 text-sm text-ink-muted">
-                {confirmedOrders[0].order_number
-                  ? `Tu pedido ${confirmedOrders[0].order_number} fue registrado.`
-                  : 'Tu pedido fue registrado exitosamente.'}
+            <div className="mb-6 text-left">
+              <p className="mb-2 text-sm font-medium text-ink">
+                {user ? 'Pedidos creados' : 'Guarda tus números de pedido'}
               </p>
-            ) : (
-              <div className="mb-6 text-left">
-                <p className="mb-2 text-sm font-medium text-ink">Guarda tus números de pedido</p>
-                <ul className="space-y-2">
-                  {confirmedOrders.map((order) => (
-                    <li
-                      key={order.id_order}
-                      className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-muted px-3 py-2 text-sm"
-                    >
+              <ul className="space-y-2">
+                {confirmedOrders.map((order) => (
+                  <li
+                    key={order.id_order}
+                    className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-muted px-3 py-2 text-sm"
+                  >
+                    {user ? (
                       <span className="font-medium text-ink">{order.order_number}</span>
-                      {order.client_name && (
-                        <span className="text-ink-muted">{order.client_name}</span>
-                      )}
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            )}
+                    ) : (
+                      <a
+                        href={`${withBase('/seguimiento')}?order=${encodeURIComponent(
+                          order.order_number
+                        )}`}
+                        className="font-medium text-brand-strong underline-offset-2 hover:underline"
+                      >
+                        {order.order_number}
+                      </a>
+                    )}
+                    {order.client_name && (
+                      <span className="text-ink-muted">{order.client_name}</span>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            </div>
 
             {user && (
               <p className="mb-6 text-sm text-ink-muted">
@@ -376,18 +371,28 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({ isOpen, onClose }) => {
             )}
 
             <div className="flex flex-col justify-center gap-2 sm:flex-row">
-              {user && (
+              {user ? (
                 <a
                   href={withBase('/orders')}
                   className="inline-flex items-center justify-center rounded-lg bg-action px-6 py-2 font-medium text-ink transition-colors hover:bg-action-hover hover:text-white"
                 >
                   Ver pedidos
                 </a>
+              ) : (
+                <a
+                  href={`${withBase('/seguimiento')}?order=${encodeURIComponent(
+                    confirmedOrders[0].order_number
+                  )}`}
+                  className="inline-flex items-center justify-center rounded-lg bg-action px-6 py-2 font-medium text-ink transition-colors hover:bg-action-hover hover:text-white"
+                >
+                  Consultar estado
+                </a>
               )}
-              <Button variant="outline" onClick={handleClose}>
-                Cerrar
-              </Button>
-              {!user && (
+              {user ? (
+                <Button variant="outline" onClick={handleClose}>
+                  Cerrar
+                </Button>
+              ) : (
                 <Button variant="primary" onClick={handleClose}>
                   Seguir comprando
                 </Button>
@@ -400,9 +405,9 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({ isOpen, onClose }) => {
               {guestErrorText}
             </div>
 
-            {guestCompanyCount > 1 && (
+            {multiCompanyNotice && (
               <div className="rounded-lg border border-brand/20 bg-brand/10 p-3 text-sm text-ink">
-                Se crearán {guestCompanyCount} pedidos, uno por empresa.
+                {multiCompanyNotice}
               </div>
             )}
 
@@ -492,8 +497,8 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({ isOpen, onClose }) => {
         ) : !canCheckout ? (
           <div className="space-y-4">
             <div className="rounded-lg border border-warning/25 bg-warning/10 p-4 text-sm text-ink">
-              <p className="mb-1 font-semibold">Necesitas una cuenta de empresa</p>
-              <p>Tu perfil no tiene una empresa asignada. Un administrador debe asignarte a una tienda.</p>
+              <p className="mb-1 font-semibold">No pudimos cargar tu perfil</p>
+              <p>Inicia sesión de nuevo para completar la compra.</p>
             </div>
             {error && (
               <p role="alert" className="text-sm text-danger">
@@ -515,9 +520,9 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({ isOpen, onClose }) => {
           </div>
         ) : (
           <>
-            {mismatchMessage && (
-              <div role="alert" className="mb-4 rounded-lg border border-danger/25 bg-danger/10 p-3 text-sm text-danger">
-                {mismatchMessage}
+            {multiCompanyNotice && (
+              <div className="mb-4 rounded-lg border border-brand/20 bg-brand/10 p-3 text-sm text-ink">
+                {multiCompanyNotice}
               </div>
             )}
             <p className="mb-4 text-sm text-ink-muted">Confirma los siguientes artículos:</p>
@@ -539,7 +544,7 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({ isOpen, onClose }) => {
                 {formatMoney(totalPrice)}
               </span>
             </div>
-            {error && !mismatchMessage && (
+            {error && (
               <p role="alert" className="mb-4 text-sm text-danger">
                 {error}
               </p>

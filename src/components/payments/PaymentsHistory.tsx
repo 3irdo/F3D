@@ -133,6 +133,8 @@ export const PaymentHistory: React.FC = () => {
   if (scope.loading || isLoading) return <LoadingSpinner message="Cargando pagos..." />;
   if (error) return <ErrorMessage message={error} onRetry={reload} />;
 
+  const hasPaymentScope = canManage ? Boolean(scope.clientId) : true;
+
   return (
     <div className="space-y-6">
       <PageHeader
@@ -166,13 +168,13 @@ export const PaymentHistory: React.FC = () => {
         </div>
       )}
 
-      {!scope.clientId && !isF3D ? (
+      {!hasPaymentScope ? (
         <Card className="p-5 sm:p-6">
-          <p className="text-sm text-ink-muted">Tu perfil no tiene una empresa asignada.</p>
-        </Card>
-      ) : !scope.clientId ? (
-        <Card className="p-5 sm:p-6">
-          <p className="text-sm text-ink-muted">Elige una empresa para ver sus pagos.</p>
+          <p className="text-sm text-ink-muted">
+            {isF3D
+              ? 'Elige una empresa para ver sus pagos.'
+              : 'Tu perfil no tiene una empresa asignada.'}
+          </p>
         </Card>
       ) : (
         <Card>

@@ -13,6 +13,12 @@ export interface Profile {
   phone?: string
   image_url?: string
   is_active?: boolean
+  address?: string
+  city?: string
+  department?: string
+  country?: string
+  document_type?: string
+  document_number?: string
   roles?: { name: string } | null
 }
 

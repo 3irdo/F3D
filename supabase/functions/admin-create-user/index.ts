@@ -81,6 +81,12 @@ Deno.serve(async (req) => {
   const firstName = clean(body.first_name)
   const lastName = clean(body.last_name)
   const phone = clean(body.phone)
+  const address = clean(body.address)
+  const city = clean(body.city)
+  const department = clean(body.department)
+  const country = clean(body.country)
+  const documentType = clean(body.document_type)
+  const documentNumber = clean(body.document_number)
   const requestedRole = clean(body.role).toUpperCase() as Role
   const bodyClientId = clean(body.client_id)
 
@@ -156,6 +162,12 @@ Deno.serve(async (req) => {
       first_name: firstName,
       last_name: lastName || undefined,
       phone: phone || undefined,
+      address: address || undefined,
+      city: city || undefined,
+      department: department || undefined,
+      country: country || undefined,
+      document_type: documentType || undefined,
+      document_number: documentNumber || undefined,
       client_id: clientId,
     },
   })
@@ -200,6 +212,12 @@ Deno.serve(async (req) => {
       phone: phone || null,
       email,
       is_active: true,
+      address: address || null,
+      city: city || null,
+      department: department || null,
+      country: country || 'Colombia',
+      document_type: documentType || null,
+      document_number: documentNumber || null,
     })
 
     if (insertError) {

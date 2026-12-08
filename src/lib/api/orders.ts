@@ -3,7 +3,6 @@
 // (set_order_item_subtotal / recalculate_order_totals); never send totals.
 // `clientId = null` means platform scope (F3D): no tenant filter.
 
-import type { Json } from '../database.types.generated'
 import { supabase } from '../supabase'
 
 export type OrderStatus =
@@ -15,18 +14,8 @@ export type OrderStatus =
   | 'DELIVERED'
   | 'CANCELLED'
 
-export interface OrderItemInput {
-  product_id: string
-  quantity: number
-  unit_price: number
-  customization?: Json
-}
-
 export interface CreateOrderInput {
-  client_id: string
-  customer_id: string
-  items: OrderItemInput[]
-  shipping?: number
+  items: { product_id: string; quantity: number }[]
   notes?: string
 }
 
@@ -38,12 +27,30 @@ export interface GuestOrderInput {
   notes?: string
 }
 
-export interface GuestOrderResult {
+export interface OrderResult {
   id_order: string
   order_number: string
   total: number
   client_id: string
   client_name: string
+}
+
+export type GuestOrderResult = OrderResult
+
+export interface TrackedOrderItem {
+  name: string
+  quantity: number
+  unit_price: number
+  subtotal: number
+}
+
+export interface TrackedOrder {
+  order_number: string
+  status: OrderStatus
+  created_at: string
+  total: number
+  client_name: string
+  items: TrackedOrderItem[]
 }
 
 const ORDER_SELECT =
@@ -87,20 +94,14 @@ export async function getOrderById(id: string, clientId?: string | null) {
   return data
 }
 
-export async function createOrder(input: CreateOrderInput) {
+export async function createOrder(input: CreateOrderInput): Promise<OrderResult[]> {
   if (!input.items || input.items.length === 0) {
     throw new Error('El pedido debe tener al menos un producto')
   }
 
-  // El precio lo resuelve la RPC contra products.price; unit_price se ignora.
-  // client_id y customer_id también los deriva la RPC desde el perfil del caller.
-  const p_items = input.items.map((item) => ({
-    product_id: item.product_id,
-    quantity: item.quantity,
-  }))
-
+  // La RPC valida stock/precios y crea una orden por tenant.
   const { data, error } = await (supabase.rpc as any)('place_order', {
-    p_items,
+    p_items: input.items,
     p_notes: input.notes ?? null,
   })
 
@@ -109,15 +110,7 @@ export async function createOrder(input: CreateOrderInput) {
     throw error
   }
 
-  const order = data as {
-    id_order: string
-    order_number: string
-    total: number
-  } | null
-
-  if (!order) throw new Error('No se pudo crear el pedido')
-
-  return order
+  return (data ?? []) as OrderResult[]
 }
 
 export async function createGuestOrder(
@@ -136,6 +129,23 @@ export async function createGuestOrder(
   }
 
   return (data ?? []) as GuestOrderResult[]
+}
+
+export async function trackOrder(
+  orderNumber: string,
+  email: string
+): Promise<TrackedOrder> {
+  const { data, error } = await (supabase.rpc as any)('track_order', {
+    p_order_number: orderNumber,
+    p_email: email,
+  })
+
+  if (error) {
+    console.error(error)
+    throw error
+  }
+
+  return data as TrackedOrder
 }
 
 export async function updateOrderStatus(

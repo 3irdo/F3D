@@ -45,7 +45,18 @@ export async function getCurrentUser() {
   return data.user
 }
 
-export async function register(userData: { email: string, password: string, fullName: string, phone: string, clientId: string }) {
+export async function register(userData: {
+  email: string
+  password: string
+  fullName: string
+  phone?: string
+  address?: string
+  city?: string
+  department?: string
+  country?: string
+  documentType?: string
+  documentNumber?: string
+}) {
   const { data, error } = await supabase.auth.signUp({
     email: userData.email,
     password: userData.password,
@@ -53,7 +64,12 @@ export async function register(userData: { email: string, password: string, full
       data: {
         full_name: userData.fullName,
         phone: userData.phone,
-        client_id: userData.clientId,
+        address: userData.address,
+        city: userData.city,
+        department: userData.department,
+        country: userData.country,
+        document_type: userData.documentType,
+        document_number: userData.documentNumber,
       },
     },
   })

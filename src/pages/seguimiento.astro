@@ -1,0 +1,12 @@
+---
+import HtmlLayout from "../layouts/HtmlLayout.astro";
+import { LandingNavbar } from "../components/navigation/LandingNavbar";
+import { TrackingApp } from "../apps/TrackingApp";
+import { ContactSection } from "../components/landing/ContactSection";
+---
+
+<HtmlLayout title="Seguir pedido">
+  <LandingNavbar client:load />
+  <TrackingApp client:load />
+  <ContactSection />
+</HtmlLayout>

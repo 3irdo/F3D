@@ -100,6 +100,7 @@ Fraktal 3D **no fabrica ni vende mobiliario directamente** y **no cobra comision
 - `supabase/.temp` se eliminó para no usar Clubest. `.env.local` usa la URL de F3DB y su publishable key; `/auth/v1/health` responde 200 y el schema está vacío.
 - `.env` se renombró a `.env.clubest` (ignorado). El entorno activo es `.env.local`, con placeholders del proyecto nuevo; la app ya no apunta a Clubest.
 - Checklist de conexión: `docs/deployment-vercel-supabase.md`.
+- Autor de los commits: cuenta GitHub `3irdo` `<sgvmoe@gmail.com>`. No usar correos de agente: Vercel rechaza autores no vinculados a GitHub.
 
 ## Supabase F3DB — aplicado (2026-12-08)
 

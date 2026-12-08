@@ -41,10 +41,12 @@ src/
     withBase.ts        — Base-path helper
   styles/         — global.css, tokens.ts
   src/supabase/migrations/ — legacy SQL migrations (do not trust as schema source)
+supabase/migrations/ — active F3DB migrations (applied 2026-12-08)
 public/brand/     — Fraktal 3D icon asset
 context.md        — Current product/development context
 docs/db-audit.md  — Current Supabase audit
 docs/ecommerce-3d-data-model.md — Target model and migration plan
+docs/deployment-vercel-supabase.md — Supabase + Vercel checklist
 docs/db/current-snapshot.json — DB reference snapshot
 PROJECT_CONTEXT.md — Legacy Clubest context
 ```

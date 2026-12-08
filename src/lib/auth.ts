@@ -62,7 +62,7 @@ export async function register(userData: { email: string, password: string, full
     const firstName = names[0] || ''
     const lastName = names.slice(1).join(' ') || ''
 
-    const memberRoleId = 'f82da42a-567c-4c1d-a62b-157278502a34' // MEMBER role
+    const memberRoleId = 'f82da42a-567c-4c1d-a62b-157278502a34' // CUSTOMER role
 
     const { error: profileError } = await supabase.from('profiles').insert({
       id: data.user.id,

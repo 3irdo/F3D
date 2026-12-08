@@ -95,6 +95,25 @@ Fraktal 3D **no fabrica ni vende mobiliario directamente** y **no cobra comision
 - `.env.example` documenta las variables necesarias sin secretos.
 - Hosting previsto: **Vercel** (Astro estático). Configurar `PUBLIC_SUPABASE_URL` y `PUBLIC_SUPABASE_ANON_KEY` en Vercel, nunca en el repo.
 - Base de datos prevista: **Supabase/Postgres**. Pendiente crear línea base de migraciones en `supabase/migrations/` y aplicar el modelo 3D.
+- Proyecto Supabase de desarrollo: **F3DB** (`smzexmtukiagkvduyigt`, `us-east-1`). No se usa Clubest.
+- El MCP de OpenCode apunta a F3DB, pero requiere completar `/supabase` (OAuth) en la TUI. La credencial MCP vieja de Clubest se eliminó de `mcp-auth.json`.
+- `supabase/.temp` se eliminó para no usar Clubest. `.env.local` usa la URL de F3DB y su publishable key; `/auth/v1/health` responde 200 y el schema está vacío.
+- `.env` se renombró a `.env.clubest` (ignorado). El entorno activo es `.env.local`, con placeholders del proyecto nuevo; la app ya no apunta a Clubest.
+- Checklist de conexión: `docs/deployment-vercel-supabase.md`.
+
+## Supabase F3DB — aplicado (2026-12-08)
+
+- Proyecto: `smzexmtukiagkvduyigt` (F3DB), región `us-east-1`.
+- Migraciones aplicadas: `fraktal3d_core`, `fraktal3d_rls`, `fraktal3d_seed`, `fraktal3d_security_hardening`.
+- 17 tablas: roles, clients, profiles, plans, subscriptions, product_categories, products, orders, order_items, payments, documents, notifications, shelf_configurations, stl_files, stl_downloads, production_jobs, audit_log.
+- 2 clientes demo (Fraktal Lab, Nodo 3D), 5 productos 3D, 3 planes, 2 suscripciones.
+- RLS activo; anon solo lee clients activos, products activos, roles y planes activos. `profiles` no es visible para anon.
+- 4 buckets: products, avatars, documents, stl.
+- Usuario F3D creado: `f3d@gmail.com` (confirmado, rol F3D, `client_id` null).
+- Frontend: roles alineados a `F3D/ADMIN/CUSTOMER`; build correcto.
+- `src/lib/database.types.generated.ts` contiene los tipos generados de F3DB.
+- Vercel: variables actualizadas según el usuario; preview `https://f3-d-git-dev-sebastian-gomez-villarreals-projects.vercel.app` protegido por Vercel Authentication.
+- Imágenes de producto: placeholders SVG en `public/products/` y `products.image_url` actualizado; reemplazar por fotos reales en Storage.
 
 ## Entorno local MySQL
 

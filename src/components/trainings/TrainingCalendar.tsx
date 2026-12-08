@@ -5,7 +5,7 @@ import { Button } from '../ui/Button';
 import { Modal } from '../ui/Modal';
 import { Input } from '../ui/Input';
 import { LoadingSpinner, ErrorMessage } from '../ui/LoadingSpinner';
-import { useAuth } from '../../context/AuthContext';
+import { useAuth, ROLE_NAMES } from '../../context/AuthContext';
 import { useData } from '../../hooks/useData';
 import { getTrainings, createTraining, deleteTraining } from '../../lib/api/trainings';
 import { getProfiles } from '../../lib/api/profiles';
@@ -14,7 +14,7 @@ import { createNotification, notifyRole } from '../../lib/api/notifications';
 export const TrainingCalendar: React.FC = () => {
   const { profile, hasRole } = useAuth();
   const clientId = profile?.client_id;
-  const canManage = hasRole('ADMIN') || hasRole('COACH');
+  const canManage = hasRole(ROLE_NAMES.ADMIN) || hasRole(ROLE_NAMES.F3D);
 
   const { data: trainings, isLoading, error, reload } = useData(
     () => clientId ? getTrainings(clientId) : Promise.resolve([]),
@@ -68,7 +68,7 @@ export const TrainingCalendar: React.FC = () => {
         }).catch(console.error);
       }
 
-      notifyRole(clientId, 'MEMBER', {
+      notifyRole(clientId, 'CUSTOMER', {
         title: 'New training available',
         message: `A new training has been scheduled for ${dateFormatted} at ${form.time}. Reserve your spot!`,
         type: 'info',

@@ -13,7 +13,7 @@ export const DocumentManager: React.FC = () => {
   const { profile, hasRole } = useAuth();
   const clientId = profile?.client_id;
   const userId = profile?.id;
-  const isMember = hasRole(ROLE_NAMES.MEMBER);
+  const isMember = hasRole(ROLE_NAMES.CUSTOMER);
 
   const { data: documents, isLoading, error, reload } = useData(
     () => clientId ? getDocuments(clientId, isMember ? userId : undefined) : Promise.resolve([]),

@@ -37,7 +37,7 @@ export const PaymentHistory: React.FC = () => {
   );
 
   const profileMap = new Map((profiles ?? []).map((p: any) => [p.id, p]));
-  const memberProfiles = (profiles ?? []).filter((p: any) => p.roles?.name === 'MEMBER');
+  const memberProfiles = (profiles ?? []).filter((p: any) => p.roles?.name === 'CUSTOMER');
 
   const [showModal, setShowModal] = useState(false);
   const [saving, setSaving] = useState(false);

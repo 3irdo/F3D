@@ -1,7 +1,6 @@
 import React, { useState } from 'react';
 import {
   LayoutDashboard,
-  Calendar,
   CreditCard,
   FileText,
   ShoppingBag,
@@ -25,13 +24,12 @@ export const Sidebar: React.FC<SidebarProps> = ({ currentPath = withBase('dashbo
   const firstNameLetter = profile ? (profile.first_name ?? '?').charAt(0).toUpperCase() : '?'
 
   const menuItems = [
-    { icon: LayoutDashboard, label: 'Dashboard', path: withBase('/dashboard'), roles: [ROLE_NAMES.ADMIN, ROLE_NAMES.COACH, ROLE_NAMES.MEMBER] },
-    { icon: Calendar, label: 'Entrenamientos', path: withBase('training'), roles: [ROLE_NAMES.ADMIN, ROLE_NAMES.COACH, ROLE_NAMES.MEMBER] },
-    { icon: CreditCard, label: 'Pagos', path: withBase('payments'), roles: [ROLE_NAMES.ADMIN, ROLE_NAMES.MEMBER] },
-    { icon: FileText, label: 'Documentos', path: withBase('documents'), roles: [ROLE_NAMES.ADMIN, ROLE_NAMES.COACH, ROLE_NAMES.MEMBER] },
-    { icon: ShoppingBag, label: 'Tienda', path: withBase('store'), roles: [ROLE_NAMES.ADMIN, ROLE_NAMES.COACH, ROLE_NAMES.MEMBER] },
-    { icon: User, label: 'Perfil', path: withBase('profile'), roles: [ROLE_NAMES.ADMIN, ROLE_NAMES.COACH, ROLE_NAMES.MEMBER] },
-    { icon: Settings, label: 'Administración', path: withBase('admin'), roles: [ROLE_NAMES.ADMIN] }
+    { icon: LayoutDashboard, label: 'Dashboard', path: withBase('/dashboard'), roles: [ROLE_NAMES.F3D, ROLE_NAMES.ADMIN, ROLE_NAMES.CUSTOMER] },
+    { icon: CreditCard, label: 'Pagos', path: withBase('payments'), roles: [ROLE_NAMES.F3D, ROLE_NAMES.ADMIN, ROLE_NAMES.CUSTOMER] },
+    { icon: FileText, label: 'Documentos', path: withBase('documents'), roles: [ROLE_NAMES.F3D, ROLE_NAMES.ADMIN, ROLE_NAMES.CUSTOMER] },
+    { icon: ShoppingBag, label: 'Tienda', path: withBase('store'), roles: [ROLE_NAMES.F3D, ROLE_NAMES.ADMIN, ROLE_NAMES.CUSTOMER] },
+    { icon: User, label: 'Perfil', path: withBase('profile'), roles: [ROLE_NAMES.F3D, ROLE_NAMES.ADMIN, ROLE_NAMES.CUSTOMER] },
+    { icon: Settings, label: 'Administración', path: withBase('admin'), roles: [ROLE_NAMES.F3D, ROLE_NAMES.ADMIN] }
   ];
 
   const visibleItems = menuItems.filter(item => hasRole(...item.roles));

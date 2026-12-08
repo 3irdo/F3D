@@ -70,10 +70,9 @@ Thumbs.db
 
 # Documentación generada por el build antiguo (no la documentación del proyecto)
 /docs/*
+!/docs/*.md
 !/docs/db/
 !/docs/db/**
-!/docs/db-audit.md
-!/docs/ecommerce-3d-data-model.md
 
 # Bases de datos locales
 *.sqlite

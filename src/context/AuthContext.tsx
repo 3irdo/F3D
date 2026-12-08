@@ -5,7 +5,7 @@ import { withBase } from '../lib/withBase'
 
 export interface Profile {
   id: string
-  client_id: string
+  client_id: string | null
   id_role: string
   first_name: string
   last_name: string
@@ -17,9 +17,9 @@ export interface Profile {
 }
 
 export const ROLE_NAMES = {
+  F3D: 'F3D',
   ADMIN: 'ADMIN',
-  COACH: 'COACH',
-  MEMBER: 'MEMBER',
+  CUSTOMER: 'CUSTOMER',
 } as const
 
 interface AuthContextType {

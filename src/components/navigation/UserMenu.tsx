@@ -42,8 +42,7 @@ export const UserMenu: React.FC = () => {
   ]
 
   let quickActions = memberActions
-  if (roleName === ROLE_NAMES.ADMIN) quickActions = adminActions
-  else if (roleName === ROLE_NAMES.COACH) quickActions = coachActions
+  if (roleName === ROLE_NAMES.ADMIN || roleName === ROLE_NAMES.F3D) quickActions = adminActions
 
   return (
     <div ref={menuRef} className="relative">

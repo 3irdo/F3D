@@ -3,10 +3,7 @@
   "mcp": {
     "supabase": {
       "type": "remote",
-      "url": "https://mcp.supabase.com/mcp?project_ref=wtrocjejoafomvgntghz&read_only=true",
-      "headers": {
-        "Authorization": "Bearer ${env:SUPABASE_ACCESS_TOKEN}"
-      },
+      "url": "https://mcp.supabase.com/mcp?project_ref=smzexmtukiagkvduyigt",
       "enabled": true
     }
   }

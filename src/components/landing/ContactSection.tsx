@@ -27,7 +27,7 @@ export const ContactSection: React.FC = () => {
             <ul className="space-y-2.5 text-sm">
               <li><a href={withBase('store')} className="text-white/70 hover:text-white transition-colors">Tienda de mobiliario</a></li>
               <li><a href={withBase('seguimiento')} className="text-white/70 hover:text-white transition-colors">Seguir pedido</a></li>
-              <li><a href={withBase('store')} className="text-white/70 hover:text-white transition-colors">Configurador STL</a></li>
+              <li><a href={withBase('configurador')} className="text-white/70 hover:text-white transition-colors">Configurador STL</a></li>
               <li><a href={withBase('register')} className="text-white/70 hover:text-white transition-colors">Para empresas 3D</a></li>
               <li><a href={withBase('login')} className="text-white/70 hover:text-white transition-colors">Iniciar sesión</a></li>
             </ul>

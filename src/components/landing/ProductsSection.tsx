@@ -7,19 +7,25 @@ const categories = [
     icon: Boxes,
     title: 'Estanterías modulares',
     description: 'Módulos que crecen contigo y se adaptan a cualquier espacio.',
-    tag: 'B2C · STL'
+    tag: 'B2C · STL',
+    href: 'configurador',
+    cta: 'Configurar estantería'
   },
   {
     icon: LayoutGrid,
     title: 'Organizadores a medida',
     description: 'Piezas para colecciones, escritorios y espacios de trabajo.',
-    tag: 'B2C · Configurable'
+    tag: 'B2C · Configurable',
+    href: 'store',
+    cta: 'Ver en la tienda'
   },
   {
     icon: Shapes,
     title: 'Decoración y figuras',
     description: 'Series de talleres y empresas de impresión 3D, listas para producir.',
-    tag: 'B2B · Catálogo'
+    tag: 'B2B · Catálogo',
+    href: 'store',
+    cta: 'Ver en la tienda'
   }
 ];
 
@@ -55,10 +61,10 @@ export const ProductsSection: React.FC = () => {
                 <h3 className="text-lg font-semibold text-ink mt-2">{category.title}</h3>
                 <p className="text-sm text-ink-muted leading-relaxed mt-2">{category.description}</p>
                 <a
-                  href={withBase('store')}
+                  href={withBase(category.href)}
                   className="inline-flex items-center gap-1.5 mt-4 text-sm font-medium text-brand-strong hover:underline"
                 >
-                  Ver en la tienda
+                  {category.cta}
                   <ArrowRight size={15} aria-hidden="true" />
                 </a>
               </div>

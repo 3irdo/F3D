@@ -15,6 +15,7 @@ interface NavbarProps {
   onMenuClick?: () => void;
   mobileNavOpen?: boolean;
   showBrand?: boolean;
+  showNavLinks?: boolean;
 }
 
 export const Navbar: React.FC<NavbarProps> = ({
@@ -26,6 +27,7 @@ export const Navbar: React.FC<NavbarProps> = ({
   onMenuClick,
   mobileNavOpen,
   showBrand = true,
+  showNavLinks = false,
 }) => {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const { user } = useAuth();
@@ -33,10 +35,14 @@ export const Navbar: React.FC<NavbarProps> = ({
 
   const links = [
     { href: withBase('store'), label: 'Tienda' },
+    { href: withBase('configurador'), label: 'Configurador' },
     { href: withBase('seguimiento'), label: 'Seguir pedido' },
     { href: withBase('#nosotros'), label: 'Plataforma' },
     { href: withBase('#contacto'), label: 'Contacto' },
   ];
+
+  // En la tienda no existe la sección #nosotros; el resto de enlaces sí aplica.
+  const storeLinks = links.filter((link) => !link.href.includes('#nosotros'));
 
   if (isLanding) {
     return (
@@ -54,7 +60,7 @@ export const Navbar: React.FC<NavbarProps> = ({
               </div>
             )}
 
-            <div className="hidden md:block">
+            <div className="hidden lg:block">
               <div className="ml-10 flex items-center space-x-8">
                 {links.map((link) => (
                   <a key={link.href} href={link.href} className="text-sm font-medium text-white/70 hover:text-white transition-colors">
@@ -74,7 +80,7 @@ export const Navbar: React.FC<NavbarProps> = ({
               </div>
             </div>
 
-            <div className="md:hidden">
+            <div className="lg:hidden">
               <button
                 onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
                 className="text-white p-2 rounded-lg hover:bg-white/10 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-action"
@@ -88,7 +94,7 @@ export const Navbar: React.FC<NavbarProps> = ({
         </div>
 
         {isMobileMenuOpen && (
-          <div className="md:hidden bg-ink border-t border-white/10 z-50 relative">
+          <div className="lg:hidden bg-ink border-t border-white/10 z-50 relative">
             <div className="px-4 pt-2 pb-4 space-y-1">
               {links.map((link) => (
                 <a key={link.href} href={link.href} className="block px-3 py-2.5 rounded-md text-sm text-white/70 hover:bg-white/10 hover:text-white">
@@ -144,7 +150,36 @@ export const Navbar: React.FC<NavbarProps> = ({
             )}
           </div>
 
+          {showNavLinks && (
+            <nav
+              aria-label="Navegación principal"
+              className="hidden lg:flex items-center gap-6 text-sm"
+            >
+              {storeLinks.map((link) => (
+                <a
+                  key={link.href}
+                  href={link.href}
+                  className="text-ink-muted hover:text-ink transition-colors"
+                >
+                  {link.label}
+                </a>
+              ))}
+            </nav>
+          )}
+
           <div className="flex items-center space-x-4">
+            {showNavLinks && (
+              <button
+                type="button"
+                onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
+                className="lg:hidden p-2 rounded-lg hover:bg-ink/10 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-action"
+                aria-label={isMobileMenuOpen ? 'Cerrar menú' : 'Abrir menú'}
+                aria-expanded={isMobileMenuOpen}
+                aria-controls="store-mobile-nav"
+              >
+                {isMobileMenuOpen ? <X size={20} /> : <Menu size={20} />}
+              </button>
+            )}
             {onCartClick && (
               <button
                 type="button"
@@ -176,6 +211,23 @@ export const Navbar: React.FC<NavbarProps> = ({
             )}
           </div>
         </div>
+
+        {showNavLinks && isMobileMenuOpen && (
+          <div id="store-mobile-nav" className="lg:hidden border-t border-line bg-surface">
+            <nav aria-label="Navegación principal móvil" className="px-4 py-3 space-y-1">
+              {storeLinks.map((link) => (
+                <a
+                  key={link.href}
+                  href={link.href}
+                  onClick={() => setIsMobileMenuOpen(false)}
+                  className="block rounded-lg px-3 py-2.5 text-sm text-ink-muted hover:bg-ink/5 hover:text-ink transition-colors"
+                >
+                  {link.label}
+                </a>
+              ))}
+            </nav>
+          </div>
+        )}
       </div>
     </nav>
   );

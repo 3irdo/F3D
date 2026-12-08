@@ -1,0 +1,84 @@
+---
+import HtmlLayout from '../layouts/HtmlLayout.astro';
+import { ConfiguratorNav } from '../components/navigation/ConfiguratorNav';
+import { ConfiguratorApp } from '../apps/ConfiguratorApp';
+import { withBase } from '../lib/withBase';
+---
+
+<HtmlLayout
+  title="Configurador de estanterías"
+  description="Diseña conectores para estanterías modulares impresas en 3D: elige los nodos del grid, define las medidas de tu varilla y descarga un STL listo para imprimir."
+>
+  <ConfiguratorNav client:load />
+
+  <main class="pt-16">
+    <section class="bg-ink text-white px-4 py-12 md:py-16">
+      <div class="max-w-7xl mx-auto">
+        <span class="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/5 px-4 py-1.5 text-[11px] font-medium uppercase tracking-[0.18em] text-white/70">
+          Configurador B2C · STL a medida
+        </span>
+        <div class="mt-6 grid lg:grid-cols-[1fr_auto] gap-8 lg:items-end">
+          <div>
+            <h1 class="text-3xl md:text-4xl lg:text-5xl font-semibold leading-[1.05] tracking-tight">
+              Estanterías modulares,<br />
+              <span class="text-action">a tu medida.</span>
+            </h1>
+            <p class="text-base md:text-lg text-white/70 leading-relaxed max-w-2xl mt-5">
+              Activa los nodos del grid para dibujar tu estantería, ajusta las medidas de la
+              varilla y descarga un archivo STL con todos los conectores acomodados para imprimir.
+            </p>
+          </div>
+          <div class="flex flex-wrap gap-2 text-xs text-white/60">
+            <span class="rounded-full border border-white/15 px-3 py-1.5">Medidas en milímetros</span>
+            <span class="rounded-full border border-white/15 px-3 py-1.5">Sin registro</span>
+            <span class="rounded-full border border-white/15 px-3 py-1.5">STL gratis</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <ConfiguratorApp client:load />
+
+    <section class="max-w-7xl mx-auto px-4 pb-16">
+      <div class="grid md:grid-cols-3 gap-x-8 gap-y-8">
+        <div class="border-t border-line pt-5">
+          <span class="text-[11px] font-medium uppercase tracking-[0.18em] text-ink-muted">Paso 01</span>
+          <h2 class="text-base font-semibold text-ink mt-2">Dibuja el patrón</h2>
+          <p class="text-sm text-ink-muted leading-relaxed mt-2">
+            Toca los nodos del grid. Cada nodo genera una pieza con brazos hacia sus vecinos
+            activos: esquinas, uniones en T, cruces y tramos rectos.
+          </p>
+        </div>
+        <div class="border-t border-line pt-5">
+          <span class="text-[11px] font-medium uppercase tracking-[0.18em] text-ink-muted">Paso 02</span>
+          <h2 class="text-base font-semibold text-ink mt-2">Ajusta las medidas</h2>
+          <p class="text-sm text-ink-muted leading-relaxed mt-2">
+            Define el tamaño de cada módulo, la sección de la varilla y la holgura de ensamble.
+            La vista previa y el STL se recalculan al instante.
+          </p>
+        </div>
+        <div class="border-t border-line pt-5">
+          <span class="text-[11px] font-medium uppercase tracking-[0.18em] text-ink-muted">Paso 03</span>
+          <h2 class="text-base font-semibold text-ink mt-2">Imprime y ensambla</h2>
+          <p class="text-sm text-ink-muted leading-relaxed mt-2">
+            Descarga el STL y ábrelo en tu slicer. Las varillas y las repisas no están incluidas:
+            se cortan aparte según las medidas que configuraste.
+          </p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="border-t border-line bg-surface">
+    <div class="max-w-7xl mx-auto px-4 py-8 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+      <p class="text-sm text-ink-muted">
+        Fraktal 3D · Configurador de estanterías modulares
+      </p>
+      <nav class="flex flex-wrap gap-x-6 gap-y-2 text-sm" aria-label="Enlaces del configurador">
+        <a href={withBase('')} class="text-ink-muted hover:text-ink transition-colors">Inicio</a>
+        <a href={withBase('store')} class="text-ink-muted hover:text-ink transition-colors">Tienda</a>
+        <a href={withBase('seguimiento')} class="text-ink-muted hover:text-ink transition-colors">Seguir pedido</a>
+      </nav>
+    </div>
+  </footer>
+</HtmlLayout>

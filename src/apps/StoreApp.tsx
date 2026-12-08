@@ -37,7 +37,12 @@ const Inner: React.FC<{ onCartClick: () => void }> = ({ onCartClick }) => {
 
   return (
     <div className="flex min-h-screen flex-col bg-canvas">
-      <Navbar isLanding={false} onCartClick={onCartClick} totalCartItems={totalItems} />
+      <Navbar
+        isLanding={false}
+        onCartClick={onCartClick}
+        totalCartItems={totalItems}
+        showNavLinks
+      />
       <main className="mx-auto w-full max-w-7xl flex-grow px-4 pb-20 pt-8 md:pt-10">
         {selectedProduct ? (
           <ProductDetail

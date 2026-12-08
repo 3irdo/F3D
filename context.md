@@ -129,6 +129,17 @@ Fraktal 3D **no fabrica ni vende mobiliario directamente** y **no cobra comision
 - Borrados: productos/documentos/pagos/usuarios/empresas usan desactivación o verificación de filas; no se borran empresas en cascada.
 - Validación: `pnpm build` (10 páginas), Playwright con los 7 usuarios y checkout invitado multi-tenant, pruebas REST de RLS y checkout. No hay test runner, lint ni typecheck.
 
+## Configurador de estanterías (2026-12-08)
+
+- Ruta propia `/configurador` (`src/pages/configurador.astro`), con acceso desde el navbar, el CTA principal del hero, la tarjeta "Estanterías modulares" y el footer. No modifica la tienda ni el checkout.
+- Interfaz React (`src/apps/ConfiguratorApp.tsx` + `src/components/configurator/`): grid de nodos clickeable, presets Completo/Marco/Limpiar, medidas en mm (módulo, varilla cuadrada, holgura, brazo, grosor, refuerzo), resumen de piezas y descarga STL.
+- Geometría y exportación 100 % cliente, sin dependencias ni red: `src/lib/forge/mesh.ts` (unión de rectángulos extruida), `stl.ts` (STL binario) y `configurator.ts` (nodos/brazos, tipos L/T/X/recto, validación, listas de corte y acomodo en cama de 220 mm).
+- Las piezas se generan como mallas cerradas (cada arista dos veces) y se acomodan planas para el slicer; el STL incluye solo conectores. Los brazos son pestañas planas: no son sockets; las varillas y repisas se cortan aparte (medida por módulo mostrada en la UI).
+- Aún no persiste configuraciones ni registra descargas: `shelf_configurations`, `stl_files` y `stl_downloads` siguen sin uso desde el frontend.
+- El STL contiene todas las piezas como una sola malla; en selecciones grandes (hasta 7×7 nodos) el conjunto supera una cama 220×220 y el usuario debe dividir en objetos y imprimir por lotes. El filamento se reporta al 100 % sólido.
+- La página usa un navbar estático propio (`ConfiguratorNav.astro`), sin `AuthProvider` ni llamadas a Supabase.
+- Validación: `pnpm build` (12 páginas), prueba Node de manifold/volumen y descarga real con Playwright (STL de 36 684 bytes, 732 caras, caja 219×219×6 mm). No hay test runner ni lint; el arnés de malla fue ad hoc y no quedó versionado.
+
 ## Roles y permisos (2026-12-08)
 
 | Acción | F3D | ADMIN | MANAGER | CUSTOMER |

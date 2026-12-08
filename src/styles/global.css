@@ -1,45 +1,76 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap');
-
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
-* {
-  margin: 0;
-  padding: 0;
-  box-sizing: border-box;
-}
+@layer base {
+  body {
+    @apply bg-canvas font-sans text-ink antialiased;
+    line-height: 1.6;
+  }
 
-body {
-  font-family: 'Inter', system-ui, -apple-system, sans-serif;
-  background-color: #F5F8FC;
-  color: #10243E;
-  line-height: 1.5;
-}
+  ::selection {
+    @apply bg-action-soft text-ink;
+  }
 
-::selection {
-  background-color: #F8D808;
-  color: #0A2540;
+  :focus-visible {
+    outline: 2px solid #1F6FBF;
+    outline-offset: 2px;
+  }
 }
 
 @layer components {
   .btn-primary {
-    @apply bg-primary hover:bg-primary-light text-white font-semibold py-2 px-6 rounded-lg transition-colors duration-200;
+    @apply bg-action text-ink hover:bg-action-hover hover:text-white font-semibold py-2 px-6 rounded-lg transition-colors duration-200;
   }
 
   .btn-secondary {
-    @apply bg-secondary hover:bg-secondary-light text-primary-dark font-semibold py-2 px-6 rounded-lg transition-colors duration-200;
+    @apply bg-surface text-ink border border-line hover:bg-muted font-semibold py-2 px-6 rounded-lg transition-colors duration-200;
   }
 
   .btn-accent {
-    @apply bg-accent-yellow hover:bg-secondary text-primary-dark font-semibold py-2 px-6 rounded-lg transition-colors duration-200;
+    @apply bg-action text-ink hover:bg-action-hover hover:text-white font-semibold py-2 px-6 rounded-lg transition-colors duration-200;
   }
 
   .card {
-    @apply bg-white rounded-xl shadow-md p-6 hover:shadow-lg transition-shadow duration-200;
+    @apply bg-surface border border-line rounded-xl p-6 shadow-none;
   }
 
   .input-field {
-    @apply w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent;
+    @apply w-full px-4 py-2 bg-surface border border-line-strong rounded-lg text-ink placeholder:text-ink-muted focus:outline-none focus:border-brand-strong focus:ring-2 focus:ring-brand-strong;
+  }
+
+  .data-table {
+    @apply w-full text-sm;
+  }
+
+  .data-table thead {
+    @apply border-b border-line;
+  }
+
+  .data-table th {
+    @apply px-4 py-3 text-left text-[11px] font-medium uppercase tracking-[0.12em] text-ink-muted;
+  }
+
+  .data-table td {
+    @apply px-4 py-4 align-middle;
+  }
+
+  .data-table tbody tr {
+    @apply border-b border-line/80 transition-colors hover:bg-muted/40 last:border-0;
+  }
+
+  .table-num {
+    @apply text-right tabular-nums;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
 }

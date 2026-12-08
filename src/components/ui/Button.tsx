@@ -24,19 +24,19 @@ export const Button: React.FC<ButtonProps> = ({
   title,
 }) => {
   const baseStyles =
-    'font-semibold rounded-lg transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-yellow focus-visible:ring-offset-2';
+    'inline-flex items-center justify-center font-medium rounded-lg transition-colors duration-200 disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-strong focus-visible:ring-offset-2';
 
   const variants = {
-    primary: 'bg-primary hover:bg-primary-light text-white',
-    secondary: 'bg-secondary hover:bg-secondary-light text-primary-dark',
-    accent: 'bg-accent-yellow hover:bg-secondary text-primary-dark',
-    outline: 'border-2 border-primary text-primary hover:bg-primary hover:text-white'
+    primary: 'bg-action text-ink hover:bg-action-hover hover:text-white',
+    secondary: 'bg-surface text-ink border border-line hover:bg-muted',
+    accent: 'bg-action text-ink hover:bg-action-hover hover:text-white',
+    outline: 'border border-line text-ink hover:bg-muted'
   };
 
   const sizes = {
-    sm: 'py-1 px-4 text-sm',
-    md: 'py-2 px-6 text-base',
-    lg: 'py-3 px-8 text-lg'
+    sm: 'h-9 px-3 text-sm',
+    md: 'h-10 px-4 text-sm',
+    lg: 'h-12 px-6 text-base'
   };
 
   return (

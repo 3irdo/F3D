@@ -1,5 +1,5 @@
 import React from 'react';
-import { Users, DollarSign, CircleAlert as AlertCircle, Package, Building2, ShoppingBag } from 'lucide-react';
+import { Users, DollarSign, CircleAlert as AlertCircle, Package, Building2, ShoppingBag, ClipboardList } from 'lucide-react';
 import { StatCard } from '../ui/StatCard';
 import { Card } from '../ui/Card';
 import { LoadingSpinner, ErrorMessage } from '../ui/LoadingSpinner';
@@ -12,6 +12,7 @@ import { getPayments } from '../../lib/api/payments';
 import { getOrders } from '../../lib/api/orders';
 import { getPlatformCounts } from '../../lib/api/platform';
 import { formatMoney } from '../../lib/labels';
+import { withBase } from '../../lib/withBase';
 
 type DashboardData =
   | { mode: 'f3d'; counts: Awaited<ReturnType<typeof getPlatformCounts>> }
@@ -26,6 +27,7 @@ type DashboardData =
 export const DashboardStats: React.FC = () => {
   const { profile, hasRole } = useAuth();
   const isF3D = hasRole(ROLE_NAMES.F3D);
+  const isManager = hasRole(ROLE_NAMES.MANAGER);
   const scope = useTenantScope();
 
   const { data, isLoading, error, reload } = useData<DashboardData | null>(
@@ -45,7 +47,7 @@ export const DashboardStats: React.FC = () => {
         getProfiles(scope.clientId),
         getOrders(scope.clientId),
         getProducts(scope.clientId),
-        getPayments(scope.clientId),
+        isManager ? Promise.resolve([]) : getPayments(scope.clientId),
       ]);
 
       return {
@@ -56,7 +58,7 @@ export const DashboardStats: React.FC = () => {
         payments: payments ?? [],
       };
     },
-    [profile?.id, isF3D, scope.clientId, scope.loading]
+    [profile?.id, isF3D, isManager, scope.clientId, scope.loading]
   );
 
   if (!profile) return <LoadingSpinner message="Cargando perfil..." />;
@@ -65,9 +67,9 @@ export const DashboardStats: React.FC = () => {
 
   if (!isF3D && !scope.clientId) {
     return (
-      <Card className="mb-8">
-        <h2 className="text-xl font-bold text-primary-dark mb-2">Perfil sin empresa</h2>
-        <p className="text-text-secondary">
+      <Card className="p-5 sm:p-6">
+        <h2 className="mb-2 text-xl font-semibold text-ink">Perfil sin empresa</h2>
+        <p className="text-sm text-ink-muted">
           Tu usuario no tiene una empresa asignada. Un administrador debe asignarte a una tienda.
         </p>
       </Card>
@@ -77,34 +79,30 @@ export const DashboardStats: React.FC = () => {
   if (data?.mode === 'f3d') {
     const counts = data.counts;
     return (
-      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-6 mb-8">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard
           title="Empresas"
           value={counts.clients}
           subtitle="Tenants en la plataforma"
           icon={Building2}
-          color="primary"
         />
         <StatCard
           title="Usuarios"
           value={counts.users}
           subtitle="Cuentas registradas"
           icon={Users}
-          color="primary"
         />
         <StatCard
           title="Productos"
           value={counts.products}
           subtitle="Catálogo global"
           icon={Package}
-          color="primary"
         />
         <StatCard
           title="Pedidos"
           value={counts.orders}
           subtitle={`${counts.pendingOrders} pendientes`}
           icon={ShoppingBag}
-          color="yellow"
         />
       </div>
     );
@@ -121,47 +119,83 @@ export const DashboardStats: React.FC = () => {
   }).length;
   const lowStock = data.products.filter((product: any) => Number(product.stock ?? 0) < 10).length;
   const activeProducts = data.products.filter((product: any) => product.is_active !== false).length;
+  const pendingOrders = data.orders.filter((order: any) => order.status === 'PENDING').length;
   const paidRevenue = data.payments
     .filter((payment: any) => payment.status === 'PAID')
     .reduce((sum: number, payment: any) => sum + Number(payment.amount ?? 0), 0);
 
   return (
-    <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-5 gap-6 mb-8">
-      <StatCard
-        title="Usuarios activos"
-        value={activeUsers}
-        subtitle={`${data.profiles.length} totales`}
-        icon={Users}
-        color="primary"
-      />
-      <StatCard
-        title="Pedidos del mes"
-        value={monthlyOrders}
-        subtitle={`${data.orders.length} históricos`}
-        icon={ShoppingBag}
-        color="yellow"
-      />
-      <StatCard
-        title="Stock crítico"
-        value={lowStock}
-        subtitle="Productos con menos de 10 unidades"
-        icon={AlertCircle}
-        color="primary"
-      />
-      <StatCard
-        title="Productos activos"
-        value={activeProducts}
-        subtitle="Catálogo de la tienda"
-        icon={Package}
-        color="primary"
-      />
-      <StatCard
-        title="Ingresos pagados"
-        value={formatMoney(paidRevenue)}
-        subtitle={`${data.payments.filter((p: any) => p.status === 'PAID').length} pagos`}
-        icon={DollarSign}
-        color="yellow"
-      />
+    <div className="space-y-4">
+      <div
+        className={`grid grid-cols-1 gap-4 sm:grid-cols-2 ${
+          isManager ? 'xl:grid-cols-5' : 'xl:grid-cols-4'
+        }`}
+      >
+        <StatCard
+          title="Usuarios activos"
+          value={activeUsers}
+          subtitle={`${data.profiles.length} totales`}
+          icon={Users}
+        />
+        <StatCard
+          title="Pedidos del mes"
+          value={monthlyOrders}
+          subtitle={`${data.orders.length} históricos`}
+          icon={ShoppingBag}
+        />
+        {isManager && (
+          <StatCard
+            title="Pedidos pendientes"
+            value={pendingOrders}
+            subtitle="Por confirmar o producir"
+            icon={ClipboardList}
+          />
+        )}
+        {isManager && (
+          <StatCard
+            title="Stock crítico"
+            value={lowStock}
+            subtitle="Productos con menos de 10 unidades"
+            icon={AlertCircle}
+          />
+        )}
+        <StatCard
+          title="Productos activos"
+          value={activeProducts}
+          subtitle="Catálogo de la tienda"
+          icon={Package}
+        />
+        {!isManager && (
+          <StatCard
+            title="Ingresos pagados"
+            value={formatMoney(paidRevenue)}
+            subtitle={`${data.payments.filter((p: any) => p.status === 'PAID').length} pagos`}
+            icon={DollarSign}
+          />
+        )}
+      </div>
+
+      {!isManager && lowStock > 0 && (
+        <div className="flex flex-col gap-3 rounded-xl border border-warning/25 bg-warning/5 p-4 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex items-start gap-3">
+            <AlertCircle
+              size={18}
+              className="mt-0.5 flex-shrink-0 text-warning"
+              aria-hidden="true"
+            />
+            <p className="text-sm text-ink">
+              <span className="font-medium">{lowStock} producto(s)</span> con menos de 10 unidades
+              en el inventario.
+            </p>
+          </div>
+          <a
+            href={withBase('/admin')}
+            className="whitespace-nowrap text-sm font-medium text-brand-strong hover:underline"
+          >
+            Revisar inventario
+          </a>
+        </div>
+      )}
     </div>
   );
 };

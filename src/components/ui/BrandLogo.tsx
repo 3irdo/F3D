@@ -38,8 +38,8 @@ export const BrandLogo: React.FC<BrandLogoProps> = ({
         height={512}
       />
       {showText && (
-        <span className={`${textSizes[size]} font-black tracking-tight leading-none ${wordColor}`}>
-          Fraktal <span className="text-accent-yellow">3D</span>
+        <span className={`${textSizes[size]} font-semibold tracking-tight leading-none ${wordColor}`}>
+          Fraktal <span className="text-brand-yellow">3D</span>
         </span>
       )}
     </span>

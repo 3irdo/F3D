@@ -1,9 +1,10 @@
 import React, { useState } from 'react';
-import { CreditCard as Edit, Plus, Power, Building2 } from 'lucide-react';
+import { Pencil, Plus, Power, Building2 } from 'lucide-react';
 import { Card } from '../ui/Card';
 import { Button } from '../ui/Button';
 import { Modal } from '../ui/Modal';
 import { Input } from '../ui/Input';
+import { StatusBadge } from '../ui/StatusBadge';
 import { LoadingSpinner, ErrorMessage } from '../ui/LoadingSpinner';
 import { useAuth, ROLE_NAMES } from '../../context/AuthContext';
 import { useData } from '../../hooks/useData';
@@ -15,7 +16,7 @@ import {
 import { getSubscriptions } from '../../lib/api/subscriptions';
 import {
   SUBSCRIPTION_STATUS_LABELS,
-  SUBSCRIPTION_STATUS_STYLES,
+  SUBSCRIPTION_STATUS_TONES,
 } from '../../lib/labels';
 
 interface TenantForm {
@@ -227,15 +228,15 @@ export const TenantManagement: React.FC = () => {
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:justify-between sm:items-end gap-4">
         <div>
-          <h2 className="text-2xl font-bold text-primary-dark">Empresas</h2>
-          <p className="text-sm text-text-secondary mt-1">
+          <h2 className="text-xl font-semibold text-ink">Empresas</h2>
+          <p className="mt-1 text-sm text-ink-muted">
             Tenants de la plataforma, su contacto y estado de suscripción.
           </p>
-          <p className="text-xs text-text-secondary mt-1">
+          <p className="mt-1 text-xs text-ink-muted">
             Desactivar oculta la empresa y bloquea su acceso; no borra pedidos, productos ni documentos.
           </p>
         </div>
-        <Button variant="accent" onClick={openCreate} className="w-full sm:w-auto">
+        <Button variant="primary" onClick={openCreate} className="w-full sm:w-auto">
           <span className="inline-flex items-center gap-2">
             <Plus size={18} aria-hidden="true" />
             Nueva empresa
@@ -244,30 +245,30 @@ export const TenantManagement: React.FC = () => {
       </div>
 
       {actionError && (
-        <div role="alert" className="bg-red-50 text-red-700 border border-red-200 rounded-lg p-3 text-sm">
+        <div role="alert" className="rounded-lg border border-danger/25 bg-danger/10 p-3 text-sm text-danger">
           {actionError}
         </div>
       )}
 
       <Card>
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[900px]">
+          <table className="data-table min-w-[900px]">
             <caption className="sr-only">Empresas de la plataforma</caption>
             <thead>
-              <tr className="border-b border-gray-200">
-                <th scope="col" className="text-left py-4 px-4 font-semibold text-text-primary">Empresa</th>
-                <th scope="col" className="text-left py-4 px-4 font-semibold text-text-primary">Contacto</th>
-                <th scope="col" className="text-left py-4 px-4 font-semibold text-text-primary">Ciudad</th>
-                <th scope="col" className="text-left py-4 px-4 font-semibold text-text-primary">Configurador</th>
-                <th scope="col" className="text-left py-4 px-4 font-semibold text-text-primary">Suscripción</th>
-                <th scope="col" className="text-left py-4 px-4 font-semibold text-text-primary">Estado</th>
-                <th scope="col" className="text-right py-4 px-4 font-semibold text-text-primary">Acciones</th>
+              <tr>
+                <th scope="col">Empresa</th>
+                <th scope="col">Contacto</th>
+                <th scope="col">Ciudad</th>
+                <th scope="col">Configurador</th>
+                <th scope="col">Suscripción</th>
+                <th scope="col">Estado</th>
+                <th scope="col" className="text-right">Acciones</th>
               </tr>
             </thead>
             <tbody>
               {(clients ?? []).length === 0 ? (
                 <tr>
-                  <td colSpan={7} className="py-8 text-center text-text-secondary">
+                  <td colSpan={7} className="py-8 text-center text-ink-muted">
                     No hay empresas registradas.
                   </td>
                 </tr>
@@ -276,67 +277,60 @@ export const TenantManagement: React.FC = () => {
                   const subscription = subscriptionByClient.get(client.id_client);
                   const isActive = client.is_active !== false;
                   return (
-                    <tr key={client.id_client} className="border-b border-gray-100 hover:bg-gray-50">
-                      <td className="py-4 px-4">
+                    <tr key={client.id_client}>
+                      <td>
                         <div className="flex items-center gap-3">
-                          <span className="p-2 rounded-lg bg-primary/10 text-primary" aria-hidden="true">
+                          <span className="rounded-lg bg-brand/10 p-2 text-brand-strong" aria-hidden="true">
                             <Building2 size={18} />
                           </span>
                           <div>
-                            <p className="font-medium text-primary-dark">{client.name}</p>
-                            <p className="text-xs text-text-secondary">/{client.slug}</p>
+                            <p className="font-medium text-ink">{client.name}</p>
+                            <p className="text-xs text-ink-muted">/{client.slug}</p>
                           </div>
                         </div>
                       </td>
-                      <td className="py-4 px-4 text-sm text-text-secondary">
+                      <td className="text-sm text-ink-muted">
                         {client.contact_email ?? '—'}
                       </td>
-                      <td className="py-4 px-4 text-sm text-text-secondary">{client.city ?? '—'}</td>
-                      <td className="py-4 px-4 text-sm">
+                      <td className="text-sm text-ink-muted">{client.city ?? '—'}</td>
+                      <td className="text-sm">
                         {client.allow_configurator ? (
-                          <span className="text-green-700">Habilitado</span>
+                          <span className="text-success">Habilitado</span>
                         ) : (
-                          <span className="text-text-secondary">Deshabilitado</span>
+                          <span className="text-ink-muted">Deshabilitado</span>
                         )}
                       </td>
-                      <td className="py-4 px-4">
+                      <td>
                         {subscription ? (
                           <div className="flex flex-col gap-1">
-                            <span className="text-sm font-medium text-primary-dark">
+                            <span className="text-sm font-medium text-ink">
                               {subscription.plans?.name ?? 'Plan'}
                             </span>
-                            <span
-                              className={`inline-block w-fit px-2 py-0.5 rounded-full text-xs font-semibold ${
-                                SUBSCRIPTION_STATUS_STYLES[subscription.status] ?? 'bg-gray-100 text-gray-700'
-                              }`}
+                            <StatusBadge
+                              tone={SUBSCRIPTION_STATUS_TONES[subscription.status] ?? 'neutral'}
+                              className="w-fit"
                             >
                               {SUBSCRIPTION_STATUS_LABELS[subscription.status] ?? subscription.status}
-                            </span>
+                            </StatusBadge>
                           </div>
                         ) : (
-                          <span className="text-sm text-text-secondary">Sin suscripción</span>
+                          <span className="text-sm text-ink-muted">Sin suscripción</span>
                         )}
                       </td>
-                      <td className="py-4 px-4">
-                        <span
-                          className={`px-3 py-1 rounded-full text-xs font-semibold ${
-                            client.is_active !== false
-                              ? 'bg-accent-yellow text-primary-dark'
-                              : 'bg-gray-200 text-text-secondary'
-                          }`}
-                        >
+                      <td>
+                        <StatusBadge tone={client.is_active !== false ? 'success' : 'neutral'}>
                           {client.is_active !== false ? 'Activa' : 'Inactiva'}
-                        </span>
+                        </StatusBadge>
                       </td>
-                      <td className="py-4 px-4">
+                      <td>
                         <div className="flex justify-end gap-1">
                           <button
                             type="button"
                             onClick={() => openEdit(client)}
                             aria-label={`Editar ${client.name}`}
-                            className="p-2 rounded-lg text-primary hover:bg-blue-50 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                            className="rounded-lg p-2 text-brand-strong transition-colors hover:bg-brand/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-strong"
                           >
-                            <Edit size={18} />
+                            <Pencil size={18} />
                           </button>
                           <button
                             type="button"
@@ -344,10 +338,10 @@ export const TenantManagement: React.FC = () => {
                             disabled={toggling === client.id_client}
                             aria-label={`${isActive ? 'Desactivar' : 'Activar'} ${client.name}`}
                             title={isActive ? 'Desactivar empresa' : 'Activar empresa'}
-                            className={`p-2 rounded-lg transition-colors disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 ${
+                            className={`rounded-lg p-2 transition-colors disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 ${
                               isActive
-                                ? 'text-amber-600 hover:bg-amber-50 focus-visible:ring-amber-400'
-                                : 'text-green-700 hover:bg-green-50 focus-visible:ring-green-400'
+                                ? 'text-warning hover:bg-warning/10 focus-visible:ring-warning'
+                                : 'text-success hover:bg-success/10 focus-visible:ring-success'
                             }`}
                           >
                             <Power size={18} />
@@ -403,7 +397,7 @@ export const TenantManagement: React.FC = () => {
           />
 
           <div className="flex flex-col gap-2">
-            <label htmlFor="tenant-description" className="text-sm font-medium text-text-primary">
+            <label htmlFor="tenant-description" className="text-sm font-medium text-ink">
               Descripción
             </label>
             <textarea
@@ -454,7 +448,7 @@ export const TenantManagement: React.FC = () => {
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="flex flex-col gap-2">
-              <label htmlFor="tenant-primary-color" className="text-sm font-medium text-text-primary">
+              <label htmlFor="tenant-primary-color" className="text-sm font-medium text-ink">
                 Color principal
               </label>
               <div className="flex items-center gap-3">
@@ -463,7 +457,7 @@ export const TenantManagement: React.FC = () => {
                   type="color"
                   value={HEX_COLOR.test(form.primary_color) ? form.primary_color : '#2880D8'}
                   onChange={(event) => setForm({ ...form, primary_color: event.target.value })}
-                  className="h-10 w-14 rounded border border-gray-300 cursor-pointer"
+                  className="h-10 w-14 cursor-pointer rounded border border-line"
                   aria-label="Color principal"
                 />
                 <input
@@ -477,7 +471,7 @@ export const TenantManagement: React.FC = () => {
               </div>
             </div>
             <div className="flex flex-col gap-2">
-              <label htmlFor="tenant-secondary-color" className="text-sm font-medium text-text-primary">
+              <label htmlFor="tenant-secondary-color" className="text-sm font-medium text-ink">
                 Color secundario
               </label>
               <div className="flex items-center gap-3">
@@ -486,7 +480,7 @@ export const TenantManagement: React.FC = () => {
                   type="color"
                   value={HEX_COLOR.test(form.secondary_color) ? form.secondary_color : '#0A2540'}
                   onChange={(event) => setForm({ ...form, secondary_color: event.target.value })}
-                  className="h-10 w-14 rounded border border-gray-300 cursor-pointer"
+                  className="h-10 w-14 cursor-pointer rounded border border-line"
                   aria-label="Color secundario"
                 />
                 <input
@@ -502,28 +496,28 @@ export const TenantManagement: React.FC = () => {
           </div>
 
           <div className="flex flex-wrap gap-6">
-            <label className="inline-flex items-center gap-2 text-sm text-text-primary">
+            <label className="inline-flex items-center gap-2 text-sm text-ink">
               <input
                 type="checkbox"
                 checked={form.is_active}
                 onChange={(event) => setForm({ ...form, is_active: event.target.checked })}
-                className="h-4 w-4 rounded border-gray-300 text-primary focus:ring-primary"
+                className="h-4 w-4 rounded border-line text-brand-strong focus:ring-brand-strong"
               />
               Empresa activa
             </label>
-            <label className="inline-flex items-center gap-2 text-sm text-text-primary">
+            <label className="inline-flex items-center gap-2 text-sm text-ink">
               <input
                 type="checkbox"
                 checked={form.allow_configurator}
                 onChange={(event) => setForm({ ...form, allow_configurator: event.target.checked })}
-                className="h-4 w-4 rounded border-gray-300 text-primary focus:ring-primary"
+                className="h-4 w-4 rounded border-line text-brand-strong focus:ring-brand-strong"
               />
               Permitir configurador
             </label>
           </div>
 
           {formError && (
-            <p role="alert" className="text-sm text-red-600">
+            <p role="alert" className="text-sm text-danger">
               {formError}
             </p>
           )}

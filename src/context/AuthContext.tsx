@@ -19,6 +19,7 @@ export interface Profile {
 export const ROLE_NAMES = {
   F3D: 'F3D',
   ADMIN: 'ADMIN',
+  MANAGER: 'MANAGER',
   CUSTOMER: 'CUSTOMER',
 } as const
 

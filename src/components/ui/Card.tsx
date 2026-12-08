@@ -6,11 +6,11 @@ interface CardProps {
   hoverable?: boolean;
 }
 
-export const Card: React.FC<CardProps> = ({ children, className = '', hoverable = true }) => {
-  const hoverClass = hoverable ? 'hover:shadow-md hover:-translate-y-1' : '';
+export const Card: React.FC<CardProps> = ({ children, className = '', hoverable = false }) => {
+  const hoverClass = hoverable ? 'transition-colors hover:bg-muted/50' : '';
 
   return (
-    <div className={`bg-slate-50 rounded-2xl shadow-sm overflow-hidden transition-all duration-300 ${hoverClass} ${className}`}>
+    <div className={`bg-surface border border-line rounded-xl shadow-none overflow-hidden ${hoverClass} ${className}`}>
       {children}
     </div>
   );

@@ -15,14 +15,16 @@ export const ORDER_STATUS_OPTIONS = Object.entries(ORDER_STATUS_LABELS).map(
   ([value, label]) => ({ value, label })
 )
 
-export const ORDER_STATUS_STYLES: Record<string, string> = {
-  PENDING: 'bg-amber-100 text-amber-800',
-  CONFIRMED: 'bg-blue-100 text-blue-800',
-  IN_PRODUCTION: 'bg-indigo-100 text-indigo-800',
-  READY: 'bg-cyan-100 text-cyan-800',
-  SHIPPED: 'bg-violet-100 text-violet-800',
-  DELIVERED: 'bg-green-100 text-green-800',
-  CANCELLED: 'bg-red-100 text-red-700',
+export type StatusTone = 'neutral' | 'info' | 'success' | 'warning' | 'danger'
+
+export const ORDER_STATUS_TONES: Record<string, StatusTone> = {
+  PENDING: 'warning',
+  CONFIRMED: 'info',
+  IN_PRODUCTION: 'info',
+  READY: 'info',
+  SHIPPED: 'info',
+  DELIVERED: 'success',
+  CANCELLED: 'danger',
 }
 
 export const PAYMENT_METHOD_LABELS: Record<string, string> = {
@@ -43,11 +45,11 @@ export const PAYMENT_STATUS_LABELS: Record<string, string> = {
   REFUNDED: 'Reembolsado',
 }
 
-export const PAYMENT_STATUS_STYLES: Record<string, string> = {
-  PENDING: 'bg-amber-100 text-amber-800',
-  PAID: 'bg-green-100 text-green-800',
-  FAILED: 'bg-red-100 text-red-700',
-  REFUNDED: 'bg-gray-200 text-gray-700',
+export const PAYMENT_STATUS_TONES: Record<string, StatusTone> = {
+  PENDING: 'warning',
+  PAID: 'success',
+  FAILED: 'danger',
+  REFUNDED: 'neutral',
 }
 
 export const PAYMENT_TYPE_LABELS: Record<string, string> = {
@@ -74,17 +76,25 @@ export const SUBSCRIPTION_STATUS_LABELS: Record<string, string> = {
   CANCELLED: 'Cancelada',
 }
 
-export const SUBSCRIPTION_STATUS_STYLES: Record<string, string> = {
-  TRIAL: 'bg-blue-100 text-blue-800',
-  ACTIVE: 'bg-green-100 text-green-800',
-  PAST_DUE: 'bg-amber-100 text-amber-800',
-  CANCELLED: 'bg-gray-200 text-gray-700',
+export const SUBSCRIPTION_STATUS_TONES: Record<string, StatusTone> = {
+  TRIAL: 'info',
+  ACTIVE: 'success',
+  PAST_DUE: 'warning',
+  CANCELLED: 'neutral',
 }
 
 export const ROLE_LABELS: Record<string, string> = {
-  F3D: 'Plataforma F3D',
+  F3D: 'Plataforma',
   ADMIN: 'Administrador',
+  MANAGER: 'Gestor',
   CUSTOMER: 'Cliente',
+}
+
+export const ROLE_TONES: Record<string, StatusTone> = {
+  F3D: 'info',
+  ADMIN: 'info',
+  MANAGER: 'warning',
+  CUSTOMER: 'neutral',
 }
 
 export const moneyFormatter = new Intl.NumberFormat('es-CO', {

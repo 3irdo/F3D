@@ -26,48 +26,43 @@ export const AboutSection: React.FC = () => {
   ];
 
   return (
-    <section id="nosotros" className="py-24 px-4 bg-background-base">
+    <section id="nosotros" className="bg-canvas py-20 md:py-24 px-4">
       <div className="max-w-7xl mx-auto">
-        <div className="text-center mb-16">
-          <span className="text-xs font-bold uppercase tracking-[0.2em] text-primary">Plataforma Fraktal 3D</span>
-          <h2 className="text-4xl md:text-5xl font-black text-primary-dark mt-3 mb-4 tracking-tight">
-            Una plataforma, <span className="text-primary">dos modelos de negocio</span>
+        <div className="max-w-2xl">
+          <span className="text-[11px] font-medium uppercase tracking-[0.18em] text-ink-muted">Plataforma Fraktal 3D</span>
+          <h2 className="text-3xl md:text-4xl font-semibold tracking-tight text-ink mt-3">
+            Una plataforma, <span className="text-brand-strong">dos modelos de negocio</span>
           </h2>
-          <p className="text-lg md:text-xl text-text-secondary max-w-3xl mx-auto leading-relaxed">
+          <p className="text-base text-ink-muted max-w-2xl mt-4 leading-relaxed">
             Fraktal 3D no fabrica el mobiliario: habilita digitalmente a empresas y usuarios.
             Centraliza comercio electrónico, personalización y gestión de pedidos para reducir
             el tiempo entre la solicitud y la producción de terceros.
           </p>
         </div>
 
-        <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-6">
+        <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-x-8 gap-y-10 mt-12">
           {features.map((feature, index) => {
             const Icon = feature.icon;
             return (
-              <div
-                key={index}
-                className="group bg-white p-7 rounded-2xl border border-slate-200/70 shadow-sm hover:shadow-lg hover:border-accent-yellow/60 transition-all duration-300"
-              >
-                <div className="inline-flex items-center justify-center w-14 h-14 bg-primary/10 rounded-xl mb-5 group-hover:bg-accent-yellow/20 transition-colors">
-                  <Icon size={28} className="text-primary" />
-                </div>
-                <h3 className="text-lg font-bold text-primary-dark mb-2">
+              <div key={index} className="border-t border-line pt-5">
+                <Icon size={20} className="text-ink-muted" aria-hidden="true" />
+                <h3 className="text-base font-semibold text-ink mt-3">
                   {feature.title}
                 </h3>
-                <p className="text-sm text-text-secondary leading-relaxed">{feature.description}</p>
+                <p className="text-sm text-ink-muted leading-relaxed mt-2">{feature.description}</p>
               </div>
             );
           })}
         </div>
 
-        <div className="mt-12 rounded-2xl bg-primary-dark text-white p-8 md:p-10 flex flex-col md:flex-row md:items-center md:justify-between gap-6">
+        <div className="mt-14 bg-ink text-white rounded-xl p-8 md:p-10 flex flex-col md:flex-row md:items-center md:justify-between gap-6">
           <div>
-            <p className="text-accent-yellow text-xs font-bold uppercase tracking-[0.2em] mb-2">Para empresas de impresión 3D</p>
-            <h3 className="text-2xl md:text-3xl font-bold">Abre tu tienda y vende mobiliario impreso en 3D.</h3>
+            <p className="text-[11px] font-medium uppercase tracking-[0.18em] text-white/50 mb-2">Para empresas de impresión 3D</p>
+            <h3 className="text-2xl md:text-3xl font-semibold tracking-tight">Abre tu tienda y vende mobiliario impreso en 3D.</h3>
           </div>
           <a
             href="#contacto"
-            className="shrink-0 rounded-lg bg-accent-yellow hover:bg-secondary-light text-primary-dark font-bold px-6 py-3 text-center transition-colors"
+            className="shrink-0 inline-flex items-center justify-center bg-action text-ink hover:bg-action-hover hover:text-white h-11 px-6 rounded-lg text-sm font-medium transition-colors"
           >
             Hablar con Fraktal 3D
           </a>

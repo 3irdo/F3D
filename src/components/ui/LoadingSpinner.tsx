@@ -5,11 +5,11 @@ export const LoadingSpinner: React.FC<{ message?: string }> = ({ message = 'Carg
   <div
     role="status"
     aria-live="polite"
-    className="flex flex-col items-center justify-center py-12 text-text-secondary gap-3"
+    className="flex flex-col items-center justify-center py-12 text-ink-muted gap-3"
   >
     <div
       aria-hidden="true"
-      className="w-8 h-8 border-4 border-primary border-t-transparent rounded-full animate-spin"
+      className="w-8 h-8 border-4 border-brand-strong border-t-action rounded-full animate-spin"
     />
     <p className="text-sm">{message}</p>
   </div>
@@ -17,11 +17,11 @@ export const LoadingSpinner: React.FC<{ message?: string }> = ({ message = 'Carg
 
 export const ErrorMessage: React.FC<{ message: string; onRetry?: () => void }> = ({ message, onRetry }) => (
   <div role="alert" className="flex flex-col items-center justify-center py-12 gap-3">
-    <p className="text-red-500 text-sm font-medium">{message}</p>
+    <p className="text-danger text-sm font-medium">{message}</p>
     {onRetry && (
       <button
         onClick={onRetry}
-        className="px-4 py-2 bg-primary text-white text-sm rounded-lg hover:bg-primary-light transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-yellow"
+        className="px-4 py-2 bg-action text-ink text-sm font-medium rounded-lg hover:bg-action-hover hover:text-white transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-strong"
       >
         Reintentar
       </button>

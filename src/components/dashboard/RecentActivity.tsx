@@ -1,7 +1,7 @@
 import React from 'react';
 import { ArrowRight } from 'lucide-react';
-import { Card } from '../ui/Card';
 import { LoadingSpinner, ErrorMessage } from '../ui/LoadingSpinner';
+import { StatusBadge } from '../ui/StatusBadge';
 import { useAuth, ROLE_NAMES } from '../../context/AuthContext';
 import { useTenantScope } from '../../hooks/useTenantScope';
 import { useData } from '../../hooks/useData';
@@ -10,7 +10,7 @@ import { getOrders } from '../../lib/api/orders';
 import { withBase } from '../../lib/withBase';
 import {
   ORDER_STATUS_LABELS,
-  ORDER_STATUS_STYLES,
+  ORDER_STATUS_TONES,
   formatDate,
   formatMoney,
 } from '../../lib/labels';
@@ -40,24 +40,28 @@ export const RecentActivity: React.FC = () => {
 
   if (!isF3D && !scope.clientId) {
     return (
-      <Card>
-        <h2 className="text-2xl font-bold text-primary-dark mb-2">Actividad reciente</h2>
-        <p className="text-text-secondary text-sm">Sin empresa asignada.</p>
-      </Card>
+      <div className="rounded-xl border border-line bg-surface">
+        <div className="border-b border-line p-5">
+          <h2 className="text-lg font-semibold text-ink">Actividad reciente</h2>
+        </div>
+        <div className="p-5">
+          <p className="text-sm text-ink-muted">Sin empresa asignada.</p>
+        </div>
+      </div>
     );
   }
 
   const list = orders ?? [];
 
   return (
-    <Card>
-      <div className="flex items-center justify-between gap-3 mb-6">
-        <h2 className="text-2xl font-bold text-primary-dark">
+    <div className="rounded-xl border border-line bg-surface">
+      <div className="flex items-center justify-between gap-3 border-b border-line p-5">
+        <h2 className="text-lg font-semibold text-ink">
           {isF3D ? 'Pedidos recientes de la plataforma' : 'Actividad reciente'}
         </h2>
         <a
           href={withBase('/orders')}
-          className="inline-flex items-center gap-1 text-sm font-semibold text-primary hover:text-primary-dark"
+          className="inline-flex items-center gap-1 text-sm font-medium text-brand-strong hover:underline"
         >
           Ver pedidos
           <ArrowRight size={16} aria-hidden="true" />
@@ -65,9 +69,14 @@ export const RecentActivity: React.FC = () => {
       </div>
 
       {list.length === 0 ? (
-        <p className="text-text-secondary text-sm py-4">No hay pedidos recientes.</p>
+        <div className="p-5">
+          <p className="text-sm font-medium text-ink">Sin pedidos recientes</p>
+          <p className="mt-1 text-sm text-ink-muted">
+            Cuando se registren pedidos aparecerán aquí.
+          </p>
+        </div>
       ) : (
-        <div className="space-y-3">
+        <div className="divide-y divide-line">
           {list.map((order: any) => {
             const customer = order.profiles;
             const customerName = customer
@@ -77,34 +86,30 @@ export const RecentActivity: React.FC = () => {
             return (
               <div
                 key={order.id_order}
-                className="bg-secondary/20 p-4 rounded-lg border border-secondary/30"
+                className="flex flex-col gap-2 px-5 py-4 sm:flex-row sm:items-center sm:justify-between"
               >
-                <div className="flex flex-wrap justify-between items-start gap-2">
-                  <div className="min-w-0">
-                    <p className="font-semibold text-primary-dark">
-                      {order.order_number}
-                      {isF3D && order.clients?.name ? ` · ${order.clients.name}` : ''}
-                    </p>
-                    <p className="text-text-secondary text-sm">
-                      {customerName} · {formatDate(order.created_at)}
-                    </p>
-                  </div>
-                  <div className="flex items-center gap-3">
-                    <span
-                      className={`px-2.5 py-1 rounded-full text-xs font-semibold ${
-                        ORDER_STATUS_STYLES[order.status] ?? 'bg-gray-100 text-gray-700'
-                      }`}
-                    >
-                      {ORDER_STATUS_LABELS[order.status] ?? order.status}
-                    </span>
-                    <span className="font-semibold text-primary">{formatMoney(order.total)}</span>
-                  </div>
+                <div className="min-w-0">
+                  <p className="truncate text-sm font-medium text-ink">
+                    {order.order_number}
+                    {isF3D && order.clients?.name ? ` · ${order.clients.name}` : ''}
+                  </p>
+                  <p className="mt-0.5 text-xs text-ink-muted">
+                    {customerName} · {formatDate(order.created_at)}
+                  </p>
+                </div>
+                <div className="flex items-center gap-3 sm:flex-shrink-0">
+                  <StatusBadge tone={ORDER_STATUS_TONES[order.status] ?? 'neutral'}>
+                    {ORDER_STATUS_LABELS[order.status] ?? order.status}
+                  </StatusBadge>
+                  <span className="min-w-[5rem] text-right text-sm font-medium tabular-nums text-ink">
+                    {formatMoney(order.total)}
+                  </span>
                 </div>
               </div>
             );
           })}
         </div>
       )}
-    </Card>
+    </div>
   );
 };

@@ -52,7 +52,7 @@ Fraktal 3D **no fabrica ni vende mobiliario directamente** y **no cobra comision
 - Branding aplicado en landing, navbar, login/register, sidebar, footer y tienda.
 - Landing nueva: propuesta B2B/B2C, icono de marca, catálogo por categorías (estanterías, organizadores, decoración).
 - La tienda sigue siendo dinámica contra Supabase.
-- Catálogo 3D cargado en F3DB (7 productos en 2 tenants) con datos demo de pedidos, pagos, documentos y notificaciones.
+- Catálogo 3D en F3DB con datos demo y datos reales del usuario (tenants `Fraktal Lab`, `Nodo 3D` y `FRK`), además de pedidos, pagos, documentos y notificaciones.
 - Módulos de gimnasio eliminados del frontend (entrenamientos/membresías); `sales`/`sale_details` se sustituyeron por `orders`/`order_items`.
 - Email de contacto provisional: `contacto@fraktal3d.co`.
 
@@ -104,13 +104,13 @@ Fraktal 3D **no fabrica ni vende mobiliario directamente** y **no cobra comision
 ## Supabase F3DB — aplicado (2026-12-08)
 
 - Proyecto: `smzexmtukiagkvduyigt` (F3DB), región `us-east-1`.
-- Migraciones aplicadas: `fraktal3d_core`, `fraktal3d_rls`, `fraktal3d_seed`, `fraktal3d_security_hardening`, `fraktal3d_product_images`, `fraktal3d_dashboard_complete`, `fraktal3d_profile_guard_raise`, `fraktal3d_place_order`, `fraktal3d_security_fixes`.
+- Migraciones aplicadas: `fraktal3d_core`, `fraktal3d_rls`, `fraktal3d_seed`, `fraktal3d_security_hardening`, `fraktal3d_product_images`, `fraktal3d_dashboard_complete`, `fraktal3d_profile_guard_raise`, `fraktal3d_place_order`, `fraktal3d_security_fixes`, `fraktal3d_manager_role`.
 - 17 tablas: roles, clients, profiles, plans, subscriptions, product_categories, products, orders, order_items, payments, documents, notifications, shelf_configurations, stl_files, stl_downloads, production_jobs, audit_log.
 - Datos: 2 clientes (Fraktal Lab, Nodo 3D), 5 perfiles, 7 productos, 5 categorías, 3 planes, 2 suscripciones, 4 pedidos + 6 ítems, 4 pagos, 4 documentos, 5 notificaciones.
 - RLS activo; anon solo lee clients activos, products activos, roles y planes activos. `profiles` no es visible para anon ni para otros tenants.
 - 4 buckets: products (público), avatars (público), documents (privado, URLs firmadas 1 h), stl (privado).
-- Usuarios demo (contraseña acordada, no versionada): `f3d@gmail.com` (F3D, `client_id` null), `admin.fraktal@fraktal3d.co` / `cliente.fraktal@fraktal3d.co` (Fraktal Lab), `admin.nodo@fraktal3d.co` / `cliente.nodo@fraktal3d.co` (Nodo 3D).
-- Frontend: roles alineados a `F3D/ADMIN/CUSTOMER`; build de 10 páginas.
+- Usuarios: el F3D real es `sgvmoe@gmail.com` (del propietario; `f3d@gmail.com` ya no existe). Demo con contraseña acordada y no versionada: `admin.fraktal@fraktal3d.co`, `gestor.fraktal@fraktal3d.co`, `cliente.fraktal@fraktal3d.co` (Fraktal Lab); `admin.nodo@fraktal3d.co`, `gestor.nodo@fraktal3d.co`, `cliente.nodo@fraktal3d.co` (Nodo 3D). El tenant `FRK` y `rolleresmoe@gmail.com` son datos reales del usuario: no borrar.
+- Frontend: roles alineados a `F3D/ADMIN/MANAGER/CUSTOMER`; build de 10 páginas.
 - `src/lib/database.types.generated.ts` contiene los tipos generados de F3DB y `src/lib/supabase.ts` los usa.
 - Vercel: variables actualizadas según el usuario; preview `https://f3-d-git-dev-sebastian-gomez-villarreals-projects.vercel.app` protegido por Vercel Authentication.
 - Imágenes de producto: placeholders SVG en `public/products/` y `products.image_url` actualizado; reemplazar por fotos reales en Storage.
@@ -119,13 +119,33 @@ Fraktal 3D **no fabrica ni vende mobiliario directamente** y **no cobra comision
 
 - Rutas: `/dashboard`, `/orders` (nueva), `/payments`, `/documents`, `/profile`, `/admin`, `/store`.
 - F3D es plataforma: selector de tenant en Pedidos, Pagos, Documentos, Inventario y Usuarios; Empresas (crear/editar/activar) y suscripciones visibles.
-- ADMIN de tenant: inventario, usuarios, pagos, documentos y pedidos de su tenant. CUSTOMER: solo sus datos; el catálogo de la tienda queda fijado a su tenant.
-- Checkout: RPC `public.place_order` atómica (precio real, stock, tenant, notificación a ADMIN). Los INSERT directos en `orders`/`order_items` están revocados por RLS.
+- ADMIN de tenant: inventario, categorías, usuarios, pagos, documentos y pedidos de su tenant. MANAGER: CRUD de inventario/categorías, pedidos (ver y cambiar estado), documentos y alta de CUSTOMER; sin pagos, empresas ni edición de roles/estados. CUSTOMER: sus pedidos/pagos/documentos.
+- Tienda multitenant: cualquier visitante o usuario ve el catálogo global con selector "Todas las empresas" o por empresa. El checkout solo acepta productos del tenant del usuario; el carrito bloquea ítems de otra empresa con un mensaje claro.
+- Checkout: RPC `public.place_order` atómica (precio real, stock, tenant, notificación a ADMIN y MANAGER). Los INSERT directos en `orders`/`order_items` están revocados por RLS.
+- Alta de usuarios: Edge Function `admin-create-user` (JWT obligatorio) crea la cuenta Auth con `email_confirm: true` y asigna rol/tenant validando al llamante. F3D → CUSTOMER/MANAGER/ADMIN; ADMIN → CUSTOMER/MANAGER; MANAGER → CUSTOMER.
 - Seguridad: triggers `protect_profile_fields`, `protect_profile_insert` y `handle_new_user`; un CUSTOMER no puede cambiar rol/tenant/estado ni escribir en otro tenant.
 - Registro: el perfil lo crea el trigger `on_auth_user_created` desde `raw_user_meta_data`; con confirmación de email activa el formulario muestra "revisa tu correo" en vez de redirigir.
 - Cuentas inactivas: bloqueadas al iniciar sesión y al recargar (`/login?inactive=1`).
 - Borrados: productos/documentos/pagos/usuarios/empresas usan desactivación o verificación de filas; no se borran empresas en cascada.
-- Validación: `pnpm build` (10 páginas), Playwright con los 5 usuarios, pruebas REST de RLS y checkout. No hay test runner, lint ni typecheck.
+- Validación: `pnpm build` (10 páginas), Playwright con los 7 usuarios, pruebas REST de RLS y checkout. No hay test runner, lint ni typecheck.
+
+## Roles y permisos (2026-12-08)
+
+| Acción | F3D | ADMIN | MANAGER | CUSTOMER |
+|---|---|---|---|---|
+| Empresas / suscripciones | ✅ | ❌ | ❌ | ❌ |
+| Selector de tenant | ✅ | propio | propio | propio |
+| Inventario (crear/editar/borrar) | ✅ | ✅ | ✅ | ❌ |
+| Categorías (CRUD) | ✅ | ✅ | ✅ | ❌ |
+| Pedidos (ver / cambiar estado) | ✅ | ✅ | ✅ | solo propios |
+| Pagos | ✅ | ✅ | ❌ | solo propios |
+| Documentos | ✅ | ✅ | ✅ | solo propios |
+| Usuarios: crear | cualquiera | CUSTOMER/MANAGER | CUSTOMER | ❌ |
+| Usuarios: editar rol/estado | ✅ | ✅ | ❌ | ❌ |
+
+- Helpers: `is_f3d()`, `is_tenant_admin()`, `is_tenant_manager()`, `current_client_id()`.
+- Policies del gestor: `products_manage_manager`, `categories_manage_manager`, `orders_read_manager`, `orders_update_manager`, `profiles_read_manager`, `clients_hide_manager` (restrictiva) y las de storage/documents con manager en su carpeta.
+- `protect_profile_fields` y `protect_profile_insert` permiten al ADMIN asignar `ADMIN`, `MANAGER` o `CUSTOMER`; nunca F3D.
 
 ## Entorno local MySQL
 
@@ -142,4 +162,6 @@ Fraktal 3D **no fabrica ni vende mobiliario directamente** y **no cobra comision
 - Las fotos de producto siguen siendo SVG de marca; no hay imágenes reales.
 - El registro público depende de la configuración de email de Supabase; con confirmación activa el usuario debe confirmar antes de entrar.
 - Eliminar un perfil desde la UI no existe: se desactiva la cuenta (el usuario de `auth.users` se conserva).
+- MANAGER no puede leer `subscriptions` ni insertar notificaciones para otros usuarios por RLS: la tarjeta de suscripción no se muestra y la alerta de stock bajo al editar producto se omite para ese rol.
+- La Edge Function `admin-create-user` está desplegada en F3DB; si se recrea el proyecto, hay que volver a desplegarla (`supabase/functions/admin-create-user`).
 - `PROJECT_CONTEXT.md` y partes de `AGENTS.md` pueden mencionar el dominio anterior; este archivo manda para el estado actual.

@@ -74,6 +74,59 @@ export async function updateUser(id: string, updates: any, clientId?: string | n
   return data
 }
 
+export interface CreateTenantUserInput {
+  email: string
+  password: string
+  first_name: string
+  last_name?: string
+  phone?: string
+  role: 'CUSTOMER' | 'MANAGER' | 'ADMIN'
+  client_id?: string
+}
+
+export interface CreateTenantUserResult {
+  user: {
+    id: string
+    email: string
+    role: string
+    client_id: string | null
+  }
+}
+
+// Alta de usuarios vía Edge Function con service role.
+// El tenant y los roles permitidos se validan en el servidor.
+export async function createTenantUser(
+  input: CreateTenantUserInput
+): Promise<CreateTenantUserResult> {
+  const { data, error } = await supabase.functions.invoke('admin-create-user', {
+    body: input,
+  })
+
+  if (error) {
+    console.error(error)
+
+    let message = (data as { error?: string } | null)?.error
+    const context = (error as { context?: Response }).context
+
+    if (!message && context && typeof context.clone === 'function') {
+      try {
+        const body = await context.clone().json()
+        message = (body as { error?: string })?.error
+      } catch {
+        // El body no era JSON; se usa el mensaje genérico.
+      }
+    }
+
+    throw new Error(message ?? error.message ?? 'No se pudo crear el usuario')
+  }
+
+  if ((data as { error?: string } | null)?.error) {
+    throw new Error((data as { error: string }).error)
+  }
+
+  return data as CreateTenantUserResult
+}
+
 export async function deleteUser(id: string, clientId?: string | null) {
   let query = supabase
     .from('profiles')

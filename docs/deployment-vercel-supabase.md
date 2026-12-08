@@ -208,12 +208,27 @@ where u.email = 'f3d@gmail.com';
 
 | Email | Rol | Tenant |
 |---|---|---|
-| `f3d@gmail.com` | F3D | — (plataforma) |
+| `sgvmoe@gmail.com` | F3D | — (plataforma, cuenta del propietario) |
 | `admin.fraktal@fraktal3d.co` | ADMIN | Fraktal Lab |
+| `gestor.fraktal@fraktal3d.co` | MANAGER | Fraktal Lab |
 | `cliente.fraktal@fraktal3d.co` | CUSTOMER | Fraktal Lab |
 | `admin.nodo@fraktal3d.co` | ADMIN | Nodo 3D |
+| `gestor.nodo@fraktal3d.co` | MANAGER | Nodo 3D |
 | `cliente.nodo@fraktal3d.co` | CUSTOMER | Nodo 3D |
 
+`f3d@gmail.com` ya no existe. El tenant `FRK` y `rolleresmoe@gmail.com` son datos reales: no borrar.
+
 La contraseña demo se acuerda con el equipo y **no se versiona**. Los perfiles se crean solos en los registros nuevos: el trigger `on_auth_user_created` lee `client_id`, `full_name` y `phone` de `raw_user_meta_data` y asigna siempre el rol `CUSTOMER`.
+
+## Alta de usuarios desde Administración
+
+La Edge Function `admin-create-user` (`supabase/functions/admin-create-user/`) crea la cuenta con `auth.admin.createUser` y `email_confirm: true`. Valida el JWT del llamante y sus permisos:
+
+- F3D: CUSTOMER, MANAGER o ADMIN en cualquier tenant.
+- ADMIN: CUSTOMER o MANAGER en su tenant.
+- MANAGER: CUSTOMER en su tenant.
+- CUSTOMER: 403.
+
+La service role solo existe dentro de la función; nunca se envía al navegador. Si se recrea el proyecto hay que redesplegarla.
 
 Si Supabase tiene la confirmación de email activada, `/register` crea la cuenta, muestra "revisa tu correo" y no inicia sesión hasta confirmar. Para pruebas locales se puede desactivar en **Authentication → Providers → Email → Confirm email**.

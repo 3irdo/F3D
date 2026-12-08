@@ -7,6 +7,7 @@ interface CartItem {
   price: number;
   quantity: number;
   image_url: string;
+  client_id?: string;
 }
 
 interface CartContextType {

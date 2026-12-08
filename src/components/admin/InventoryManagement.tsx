@@ -1,12 +1,13 @@
 import React, { useRef, useState } from 'react';
-import { CreditCard as Edit, Trash2, Package } from 'lucide-react';
+import { Pencil, Trash2, Package } from 'lucide-react';
 import { Card } from '../ui/Card';
 import { Button } from '../ui/Button';
 import { Modal } from '../ui/Modal';
 import { Input } from '../ui/Input';
+import { StatusBadge } from '../ui/StatusBadge';
 import { LoadingSpinner, ErrorMessage } from '../ui/LoadingSpinner';
 import { TenantSelect } from './TenantSelect';
-import { useAuth } from '../../context/AuthContext';
+import { useAuth, ROLE_NAMES } from '../../context/AuthContext';
 import { useTenantScope } from '../../hooks/useTenantScope';
 import { useData } from '../../hooks/useData';
 import {
@@ -31,8 +32,9 @@ const emptyForm = {
 };
 
 export const InventoryManagement: React.FC = () => {
-  const { profile } = useAuth();
+  const { profile, hasRole } = useAuth();
   const scope = useTenantScope();
+  const isManager = hasRole(ROLE_NAMES.MANAGER);
 
   const { data: products, isLoading, error, reload } = useData<any[]>(
     async () => {
@@ -107,7 +109,8 @@ export const InventoryManagement: React.FC = () => {
   };
 
   const notifyLowStock = (name: string, stock: number, clientId: string) => {
-    if (stock > 5) return;
+    // El gestor no tiene permiso para insertar notificaciones de otros usuarios.
+    if (isManager || stock > 5) return;
     notifyRole(clientId, 'ADMIN', {
       title: 'Alerta de stock bajo',
       message: `"${name}" tiene solo ${stock} unidades disponibles.`,
@@ -250,8 +253,8 @@ export const InventoryManagement: React.FC = () => {
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:justify-between sm:items-end gap-4">
         <div>
-          <h2 className="text-2xl font-bold text-primary-dark">Inventario</h2>
-          <p className="text-sm text-text-secondary mt-1">Catálogo de productos de la empresa.</p>
+          <h2 className="text-xl font-semibold text-ink">Inventario</h2>
+          <p className="mt-1 text-sm text-ink-muted">Catálogo de productos de la empresa.</p>
         </div>
         <div className="flex flex-col sm:flex-row sm:items-end gap-3">
           <TenantSelect
@@ -261,7 +264,7 @@ export const InventoryManagement: React.FC = () => {
             onChange={scope.setClientId}
           />
           <Button
-            variant="accent"
+            variant="primary"
             onClick={openCreate}
             disabled={!scope.clientId}
             className="w-full sm:w-auto"
@@ -275,7 +278,7 @@ export const InventoryManagement: React.FC = () => {
       </div>
 
       {!scope.clientId && (
-        <div role="alert" className="bg-amber-50 text-amber-800 border border-amber-200 rounded-lg p-3 text-sm">
+        <div role="alert" className="rounded-lg border border-warning/25 bg-warning/10 p-3 text-sm text-ink">
           {scope.isF3D
             ? 'Selecciona una empresa para gestionar su inventario.'
             : 'Tu perfil no tiene una empresa asignada.'}
@@ -283,100 +286,96 @@ export const InventoryManagement: React.FC = () => {
       )}
 
       {actionError && (
-        <div role="alert" className="bg-red-50 text-red-700 border border-red-200 rounded-lg p-3 text-sm">
+        <div role="alert" className="rounded-lg border border-danger/25 bg-danger/10 p-3 text-sm text-danger">
           {actionError}
         </div>
       )}
 
       <Card>
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[820px]">
+          <table className="data-table min-w-[820px]">
             <caption className="sr-only">Productos del inventario</caption>
             <thead>
-              <tr className="border-b border-gray-200">
-                <th scope="col" className="text-left py-4 px-4 font-semibold text-text-primary">Producto</th>
-                <th scope="col" className="text-left py-4 px-4 font-semibold text-text-primary">Categoría</th>
-                <th scope="col" className="text-left py-4 px-4 font-semibold text-text-primary">Material</th>
-                <th scope="col" className="text-right py-4 px-4 font-semibold text-text-primary">Precio</th>
-                <th scope="col" className="text-right py-4 px-4 font-semibold text-text-primary">Stock</th>
-                <th scope="col" className="text-left py-4 px-4 font-semibold text-text-primary">Estado</th>
-                <th scope="col" className="text-right py-4 px-4 font-semibold text-text-primary">Acciones</th>
+              <tr>
+                <th scope="col">Producto</th>
+                <th scope="col">Categoría</th>
+                <th scope="col">Material</th>
+                <th scope="col" className="text-right">Precio</th>
+                <th scope="col" className="text-right">Stock</th>
+                <th scope="col">Estado</th>
+                <th scope="col" className="text-right">Acciones</th>
               </tr>
             </thead>
             <tbody>
               {(products ?? []).length === 0 ? (
                 <tr>
-                  <td colSpan={7} className="py-8 text-center text-text-secondary">
+                  <td colSpan={7} className="py-8 text-center text-ink-muted">
                     No hay productos registrados.
                   </td>
                 </tr>
               ) : (
                 (products ?? []).map((product: any) => (
-                  <tr key={product.id_product} className="border-b border-gray-100 hover:bg-gray-50">
-                    <td className="py-4 px-4">
+                  <tr key={product.id_product}>
+                    <td>
                       <div className="flex items-center gap-3">
                         {product.image_url ? (
                           <img
                             src={product.image_url}
                             alt=""
-                            className="w-10 h-10 rounded object-cover"
+                            className="h-10 w-10 rounded border border-line object-cover"
                           />
                         ) : (
-                          <div className="w-10 h-10 rounded bg-gray-100 flex items-center justify-center text-gray-400 text-xs">
+                          <div className="flex h-10 w-10 items-center justify-center rounded border border-line bg-muted text-xs text-ink-muted">
                             N/A
                           </div>
                         )}
                         <div className="min-w-0">
-                          <p className="font-medium">{product.name}</p>
-                          <p className="text-sm text-text-secondary line-clamp-1">
+                          <p className="font-medium text-ink">{product.name}</p>
+                          <p className="line-clamp-1 text-sm text-ink-muted">
                             {product.description ?? ''}
                           </p>
                         </div>
                       </div>
                     </td>
-                    <td className="py-4 px-4 text-sm text-text-secondary">
+                    <td className="text-sm text-ink-muted">
                       {categoryMap.get(product.category_id) ?? '—'}
                     </td>
-                    <td className="py-4 px-4 text-sm text-text-secondary">
+                    <td className="text-sm text-ink-muted">
                       {product.material ?? '—'}
                     </td>
-                    <td className="py-4 px-4 text-right font-semibold text-primary">
+                    <td className="table-num font-semibold text-ink">
                       {formatMoney(product.price)}
                     </td>
-                    <td className="py-4 px-4 text-right">
-                      <span className={`font-semibold ${product.stock < 10 ? 'text-red-500' : 'text-text-primary'}`}>
+                    <td className="table-num">
+                      <span className={`font-semibold ${product.stock < 10 ? 'text-danger' : 'text-ink'}`}>
                         {product.stock}
                       </span>
                     </td>
-                    <td className="py-4 px-4">
-                      <span
-                        className={`px-3 py-1 rounded-full text-xs font-semibold ${
-                          product.stock === 0
-                            ? 'bg-red-500 text-white'
-                            : product.stock < 10
-                              ? 'bg-amber-100 text-amber-800'
-                              : 'bg-green-100 text-green-800'
-                        }`}
-                      >
-                        {product.stock === 0 ? 'Agotado' : product.stock < 10 ? 'Bajo stock' : 'Disponible'}
-                      </span>
+                    <td>
+                      {product.stock === 0 ? (
+                        <StatusBadge tone="danger">Agotado</StatusBadge>
+                      ) : product.stock < 10 ? (
+                        <StatusBadge tone="warning">Bajo stock</StatusBadge>
+                      ) : (
+                        <StatusBadge tone="success">Disponible</StatusBadge>
+                      )}
                     </td>
-                    <td className="py-4 px-4">
+                    <td>
                       <div className="flex justify-end gap-1">
                         <button
                           type="button"
                           onClick={() => openEdit(product)}
                           aria-label={`Editar ${product.name}`}
-                          className="p-2 rounded-lg text-primary hover:bg-blue-50 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                          className="rounded-lg p-2 text-brand-strong transition-colors hover:bg-brand/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-strong"
                         >
-                          <Edit size={18} />
+                          <Pencil size={18} />
                         </button>
                         <button
                           type="button"
                           onClick={() => handleDelete(product)}
                           disabled={deleting === product.id_product}
                           aria-label={`Eliminar ${product.name}`}
-                          className="p-2 rounded-lg text-red-500 hover:bg-red-50 transition-colors disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-400"
+                          className="rounded-lg p-2 text-danger transition-colors hover:bg-danger/10 disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-danger"
                         >
                           <Trash2 size={18} />
                         </button>
@@ -409,7 +408,7 @@ export const InventoryManagement: React.FC = () => {
             autoComplete="off"
           />
           <div className="flex flex-col gap-2">
-            <label htmlFor="product-description" className="text-sm font-medium text-text-primary">
+            <label htmlFor="product-description" className="text-sm font-medium text-ink">
               Descripción
             </label>
             <textarea
@@ -446,7 +445,7 @@ export const InventoryManagement: React.FC = () => {
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="flex flex-col gap-2">
-              <label htmlFor="product-category" className="text-sm font-medium text-text-primary">
+              <label htmlFor="product-category" className="text-sm font-medium text-ink">
                 Categoría
               </label>
               <select
@@ -473,12 +472,12 @@ export const InventoryManagement: React.FC = () => {
             />
           </div>
           <div>
-            <label htmlFor="product-image" className="block text-sm font-medium text-text-primary mb-1">
+            <label htmlFor="product-image" className="mb-1 block text-sm font-medium text-ink">
               Imagen
             </label>
             <div className="flex items-center gap-3">
               {editingProduct?.image_url && (
-                <img src={editingProduct.image_url} alt="" className="w-10 h-10 rounded object-cover" />
+                <img src={editingProduct.image_url} alt="" className="h-10 w-10 rounded border border-line object-cover" />
               )}
               <input
                 ref={fileRef}
@@ -486,18 +485,18 @@ export const InventoryManagement: React.FC = () => {
                 type="file"
                 accept="image/*"
                 onChange={(event) => setImageFile(event.target.files?.[0] ?? null)}
-                className="block w-full text-sm text-gray-500 file:mr-3 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-sm file:font-semibold file:bg-accent-yellow file:text-primary-dark hover:file:bg-secondary cursor-pointer"
+                className="block w-full cursor-pointer text-sm text-ink-muted file:mr-3 file:rounded-lg file:border-0 file:bg-action file:px-4 file:py-2 file:text-sm file:font-semibold file:text-ink hover:file:bg-action-hover"
               />
             </div>
           </div>
 
           {uploadNotice && (
-            <p className="text-sm text-amber-700 bg-amber-50 p-2 rounded" role="status">
+            <p className="rounded bg-warning/10 p-2 text-sm text-ink" role="status">
               {uploadNotice}
             </p>
           )}
           {formError && (
-            <p role="alert" className="text-sm text-red-600">
+            <p role="alert" className="text-sm text-danger">
               {formError}
             </p>
           )}

@@ -23,11 +23,24 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({ isOpen, onClose }) => {
   const [error, setError] = useState<string | null>(null);
 
   const canCheckout = Boolean(user && profile?.client_id && profile?.id);
+  const foreignItems = profile?.client_id
+    ? items.filter((item) => item.client_id && item.client_id !== profile.client_id)
+    : [];
+  const mismatchMessage =
+    foreignItems.length > 0
+      ? `Tu carrito incluye productos de otra empresa (${foreignItems
+          .map((item) => item.name)
+          .join(', ')}). Elimínalos para comprar en tu tienda.`
+      : null;
 
   const handleCheckout = async () => {
     setError(null);
     if (!user || !profile?.client_id || !profile?.id) {
       setError('Inicia sesión con una cuenta de empresa para completar la compra.');
+      return;
+    }
+    if (mismatchMessage) {
+      setError(mismatchMessage);
       return;
     }
 
@@ -66,7 +79,7 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({ isOpen, onClose }) => {
       {isOpen && (
         <div className="fixed inset-0 z-50 flex">
           <div
-            className="absolute inset-0 bg-black/40"
+            className="absolute inset-0 bg-ink/40"
             onClick={handleClose}
             aria-hidden="true"
           />
@@ -74,12 +87,12 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({ isOpen, onClose }) => {
             role="dialog"
             aria-modal="true"
             aria-label="Carrito de compras"
-            className="ml-auto w-full max-w-md bg-white shadow-2xl flex flex-col h-full relative z-10 overscroll-contain"
+            className="relative z-10 ml-auto flex h-full w-full max-w-md flex-col bg-surface shadow-overlay overscroll-contain"
           >
-            <div className="flex items-center justify-between p-4 border-b">
+            <div className="flex items-center justify-between border-b border-line p-4">
               <div className="flex items-center gap-2">
-                <ShoppingBag size={20} className="text-primary" aria-hidden="true" />
-                <h2 className="text-lg font-bold text-primary-dark">
+                <ShoppingBag size={20} className="text-brand-strong" aria-hidden="true" />
+                <h2 className="text-lg font-semibold text-ink">
                   Carrito ({totalItems})
                 </h2>
               </div>
@@ -87,52 +100,56 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({ isOpen, onClose }) => {
                 type="button"
                 onClick={handleClose}
                 aria-label="Cerrar carrito"
-                className="p-2 hover:bg-gray-100 rounded-lg transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                className="rounded-lg p-2 text-ink transition-colors hover:bg-muted"
               >
-                <X size={20} />
+                <X size={20} aria-hidden="true" />
               </button>
             </div>
 
             {items.length === 0 ? (
-              <div className="flex-1 flex flex-col items-center justify-center text-text-secondary p-8">
+              <div className="flex flex-1 flex-col items-center justify-center p-8 text-ink-muted">
                 <ShoppingBag size={48} className="mb-4 opacity-30" aria-hidden="true" />
-                <p className="text-lg font-medium">Carrito vacío</p>
-                <p className="text-sm">Agrega productos desde la tienda</p>
+                <p className="text-lg font-medium text-ink">Carrito vacío</p>
+                <p className="text-sm text-ink-muted">Agrega productos desde la tienda</p>
               </div>
             ) : (
               <>
-                <div className="flex-1 overflow-y-auto p-4 space-y-3">
+                <div className="flex-1 space-y-3 overflow-y-auto p-4">
                   {items.map((item) => (
-                    <div key={item.id} className="flex gap-3 bg-gray-50 rounded-lg p-3">
-                      <div className="w-16 h-16 rounded-lg bg-gray-200 flex-shrink-0 overflow-hidden">
+                    <div key={item.id} className="flex gap-3 rounded-lg bg-muted p-3">
+                      <div className="h-16 w-16 flex-shrink-0 overflow-hidden rounded-lg bg-surface">
                         {item.image_url ? (
-                          <img src={item.image_url} alt={item.name} className="w-full h-full object-cover" />
+                          <img src={item.image_url} alt={item.name} className="h-full w-full object-cover" />
                         ) : (
-                          <div className="w-full h-full flex items-center justify-center text-gray-400 text-xs">N/A</div>
+                          <div className="flex h-full w-full items-center justify-center text-xs text-ink-muted">
+                            N/A
+                          </div>
                         )}
                       </div>
-                      <div className="flex-1 min-w-0">
-                        <p className="font-semibold text-primary-dark text-sm truncate">{item.name}</p>
-                        <p className="text-primary font-bold text-sm">{formatMoney(item.price)}</p>
-                        <div className="flex items-center gap-2 mt-2">
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate text-sm font-medium text-ink">{item.name}</p>
+                        <p className="text-sm font-medium tabular-nums text-ink">
+                          {formatMoney(item.price)}
+                        </p>
+                        <div className="mt-2 flex items-center gap-2">
                           <button
                             type="button"
                             onClick={() => updateQuantity(item.id, item.quantity - 1)}
                             aria-label={`Quitar una unidad de ${item.name}`}
-                            className="w-7 h-7 rounded-full border border-gray-300 flex items-center justify-center hover:bg-gray-200 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                            className="flex h-7 w-7 items-center justify-center rounded-full border border-line text-ink transition-colors hover:bg-surface"
                           >
-                            <Minus size={14} />
+                            <Minus size={14} aria-hidden="true" />
                           </button>
-                          <span className="w-8 text-center text-sm font-medium" aria-label={`Cantidad de ${item.name}`}>
+                          <span className="w-8 text-center text-sm font-medium tabular-nums text-ink">
                             {item.quantity}
                           </span>
                           <button
                             type="button"
                             onClick={() => updateQuantity(item.id, item.quantity + 1)}
                             aria-label={`Agregar una unidad de ${item.name}`}
-                            className="w-7 h-7 rounded-full border border-gray-300 flex items-center justify-center hover:bg-gray-200 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                            className="flex h-7 w-7 items-center justify-center rounded-full border border-line text-ink transition-colors hover:bg-surface"
                           >
-                            <Plus size={14} />
+                            <Plus size={14} aria-hidden="true" />
                           </button>
                         </div>
                       </div>
@@ -140,25 +157,27 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({ isOpen, onClose }) => {
                         type="button"
                         onClick={() => removeItem(item.id)}
                         aria-label={`Eliminar ${item.name} del carrito`}
-                        className="p-1 hover:text-red-500 transition-colors self-start focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-400 rounded"
+                        className="self-start rounded p-1 text-ink-muted transition-colors hover:text-danger"
                       >
-                        <Trash2 size={16} />
+                        <Trash2 size={16} aria-hidden="true" />
                       </button>
                     </div>
                   ))}
                 </div>
 
-                <div className="border-t p-4 space-y-3">
-                  <div className="flex justify-between items-center">
-                    <span className="text-text-secondary">Total</span>
-                    <span className="text-xl font-black text-primary">{formatMoney(totalPrice)}</span>
+                <div className="space-y-3 border-t border-line p-4">
+                  <div className="flex items-center justify-between">
+                    <span className="text-sm text-ink-muted">Total</span>
+                    <span className="text-xl font-semibold tabular-nums text-ink">
+                      {formatMoney(totalPrice)}
+                    </span>
                   </div>
                   <div className="flex gap-2">
                     <Button variant="outline" onClick={clearCart} className="flex-1">
                       Vaciar
                     </Button>
                     <Button
-                      variant="accent"
+                      variant="primary"
                       onClick={() => {
                         setError(null);
                         setShowCheckout(true);
@@ -182,19 +201,23 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({ isOpen, onClose }) => {
         size="sm"
       >
         {checkoutDone ? (
-          <div className="text-center py-6">
-            <div className="w-16 h-16 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-4">
-              <ShoppingBag size={32} className="text-green-600" aria-hidden="true" />
+          <div className="py-6 text-center">
+            <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-success/10 text-success">
+              <ShoppingBag size={32} aria-hidden="true" />
             </div>
-            <h3 className="text-xl font-bold text-primary-dark mb-2">¡Compra realizada!</h3>
-            <p className="text-text-secondary mb-2">
-              {orderNumber ? `Tu pedido ${orderNumber} fue registrado.` : 'Tu pedido fue registrado exitosamente.'}
+            <h3 className="mb-2 text-xl font-semibold text-ink">¡Compra realizada!</h3>
+            <p className="mb-2 text-sm text-ink-muted">
+              {orderNumber
+                ? `Tu pedido ${orderNumber} fue registrado.`
+                : 'Tu pedido fue registrado exitosamente.'}
             </p>
-            <p className="text-sm text-text-secondary mb-6">Puedes hacer seguimiento desde la sección Pedidos.</p>
-            <div className="flex flex-col sm:flex-row gap-2 justify-center">
+            <p className="mb-6 text-sm text-ink-muted">
+              Puedes hacer seguimiento desde la sección Pedidos.
+            </p>
+            <div className="flex flex-col justify-center gap-2 sm:flex-row">
               <a
                 href={withBase('/orders')}
-                className="inline-flex items-center justify-center rounded-lg bg-primary px-6 py-2 font-semibold text-white hover:bg-primary-light transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-yellow"
+                className="inline-flex items-center justify-center rounded-lg bg-action px-6 py-2 font-medium text-ink transition-colors hover:bg-action-hover hover:text-white"
               >
                 Ver pedidos
               </a>
@@ -205,8 +228,8 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({ isOpen, onClose }) => {
           </div>
         ) : !canCheckout ? (
           <div className="space-y-4">
-            <div className="bg-amber-50 text-amber-800 border border-amber-200 rounded-lg p-4 text-sm">
-              <p className="font-semibold mb-1">Necesitas una cuenta de empresa</p>
+            <div className="rounded-lg border border-warning/25 bg-warning/10 p-4 text-sm text-ink">
+              <p className="mb-1 font-semibold">Necesitas una cuenta de empresa</p>
               <p>
                 {user
                   ? 'Tu perfil no tiene una empresa asignada. Un administrador debe asignarte a una tienda.'
@@ -214,14 +237,14 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({ isOpen, onClose }) => {
               </p>
             </div>
             {error && (
-              <p role="alert" className="text-sm text-red-600">
+              <p role="alert" className="text-sm text-danger">
                 {error}
               </p>
             )}
-            <div className="flex flex-col sm:flex-row gap-2">
+            <div className="flex flex-col gap-2 sm:flex-row">
               <a
                 href={withBase('/login')}
-                className="inline-flex flex-1 items-center justify-center gap-2 rounded-lg bg-primary px-6 py-2 font-semibold text-white hover:bg-primary-light transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-yellow"
+                className="inline-flex flex-1 items-center justify-center gap-2 rounded-lg bg-action px-6 py-2 font-medium text-ink transition-colors hover:bg-action-hover hover:text-white"
               >
                 <LogIn size={18} aria-hidden="true" />
                 Iniciar sesión
@@ -233,23 +256,32 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({ isOpen, onClose }) => {
           </div>
         ) : (
           <>
-            <p className="text-text-secondary mb-4">Confirma los siguientes artículos:</p>
-            <ul className="space-y-2 mb-6">
+            {mismatchMessage && (
+              <div role="alert" className="mb-4 rounded-lg border border-danger/25 bg-danger/10 p-3 text-sm text-danger">
+                {mismatchMessage}
+              </div>
+            )}
+            <p className="mb-4 text-sm text-ink-muted">Confirma los siguientes artículos:</p>
+            <ul className="mb-6 space-y-2">
               {items.map((item) => (
                 <li key={item.id} className="flex justify-between gap-3 text-sm">
-                  <span className="text-text-secondary">
-                    {item.name} <span className="text-gray-400">x{item.quantity}</span>
+                  <span className="text-ink-muted">
+                    {item.name} <span className="text-ink-muted">x{item.quantity}</span>
                   </span>
-                  <span className="font-medium">{formatMoney(item.price * item.quantity)}</span>
+                  <span className="font-medium tabular-nums text-ink">
+                    {formatMoney(item.price * item.quantity)}
+                  </span>
                 </li>
               ))}
             </ul>
-            <div className="flex justify-between items-center border-t pt-3 mb-6">
-              <span className="font-bold text-primary-dark">Total</span>
-              <span className="text-xl font-black text-primary">{formatMoney(totalPrice)}</span>
+            <div className="mb-6 flex items-center justify-between border-t border-line pt-3">
+              <span className="font-semibold text-ink">Total</span>
+              <span className="text-xl font-semibold tabular-nums text-ink">
+                {formatMoney(totalPrice)}
+              </span>
             </div>
-            {error && (
-              <p role="alert" className="text-red-500 text-sm mb-4">
+            {error && !mismatchMessage && (
+              <p role="alert" className="mb-4 text-sm text-danger">
                 {error}
               </p>
             )}
@@ -262,7 +294,12 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({ isOpen, onClose }) => {
               >
                 Cancelar
               </Button>
-              <Button variant="accent" onClick={handleCheckout} disabled={checkingOut} className="flex-1">
+              <Button
+                variant="primary"
+                onClick={handleCheckout}
+                disabled={checkingOut}
+                className="flex-1"
+              >
                 {checkingOut ? 'Procesando...' : 'Confirmar compra'}
               </Button>
             </div>

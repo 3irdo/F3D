@@ -1,4 +1,5 @@
 ---
+import '../styles/global.css';
 import { withBase } from '../lib/withBase';
 
 interface Props {
@@ -19,10 +20,16 @@ const {
     <meta name="viewport" content="width=device-width" />
     <meta name="generator" content={Astro.generator} />
     <meta name="description" content={description} />
-    <meta name="theme-color" content="#0A2540" />
+    <meta name="theme-color" content="#202326" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap"
+      rel="stylesheet"
+    />
     <title>Fraktal 3D | {title}</title>
   </head>
-  <body class="bg-background-base font-sans text-text-primary">
+  <body class="bg-canvas font-sans text-ink">
     <slot />
   </body>
 </html>

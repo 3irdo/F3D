@@ -1,9 +1,11 @@
 import React, { useRef, useState } from 'react';
-import { FileText, Upload, Download, Trash2, CreditCard as Edit, GripVertical } from 'lucide-react';
+import { FileText, Upload, Download, Trash2, Pencil, GripVertical } from 'lucide-react';
 import { Card } from '../ui/Card';
 import { Button } from '../ui/Button';
 import { Modal } from '../ui/Modal';
 import { Input } from '../ui/Input';
+import { PageHeader } from '../ui/PageHeader';
+import { StatusBadge } from '../ui/StatusBadge';
 import { LoadingSpinner, ErrorMessage } from '../ui/LoadingSpinner';
 import { TenantSelect } from '../admin/TenantSelect';
 import { useAuth, ROLE_NAMES } from '../../context/AuthContext';
@@ -199,48 +201,48 @@ export const DocumentManager: React.FC = () => {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:justify-between sm:items-end gap-4">
-        <div>
-          <h1 className="text-2xl font-bold text-primary-dark">Documentos</h1>
-          <p className="text-sm text-text-secondary mt-1">
-            {isCustomer
-              ? 'Tus documentos personales.'
-              : 'Documentos de la empresa. Arrastra para reordenar.'}
-          </p>
-        </div>
-        <div className="flex flex-col sm:flex-row sm:items-end gap-3">
-          <TenantSelect
-            isF3D={scope.isF3D}
-            clients={scope.clients}
-            value={scope.clientId}
-            onChange={scope.setClientId}
-          />
-          {scope.clientId && (
-            <Button variant="accent" onClick={openUpload} className="w-full sm:w-auto">
-              <span className="inline-flex items-center gap-2">
-                <Upload size={18} aria-hidden="true" />
-                Subir documento
-              </span>
-            </Button>
-          )}
-        </div>
-      </div>
+      <PageHeader
+        title="Documentos"
+        description={
+          isCustomer
+            ? 'Tus documentos personales.'
+            : 'Documentos de la empresa. Arrastra para reordenar.'
+        }
+        actions={
+          <>
+            <TenantSelect
+              isF3D={scope.isF3D}
+              clients={scope.clients}
+              value={scope.clientId}
+              onChange={scope.setClientId}
+            />
+            {scope.clientId && (
+              <Button variant="primary" onClick={openUpload} className="w-full sm:w-auto">
+                <span className="inline-flex items-center gap-2">
+                  <Upload size={18} aria-hidden="true" />
+                  Subir documento
+                </span>
+              </Button>
+            )}
+          </>
+        }
+      />
 
       {actionError && (
-        <div role="alert" className="bg-red-50 text-red-700 border border-red-200 rounded-lg p-3 text-sm">
+        <div role="alert" className="rounded-lg border border-danger/25 bg-danger/10 p-3 text-sm text-danger">
           {actionError}
         </div>
       )}
 
       {!scope.clientId ? (
-        <Card>
-          <p className="text-text-secondary text-sm">
+        <Card className="p-5 sm:p-6">
+          <p className="text-sm text-ink-muted">
             {scope.isF3D ? 'Elige una empresa para ver sus documentos.' : 'Tu perfil no tiene una empresa asignada.'}
           </p>
         </Card>
       ) : (documents ?? []).length === 0 ? (
-        <Card>
-          <div className="flex flex-col items-center justify-center py-10 text-text-secondary gap-3">
+        <Card className="p-5 sm:p-6">
+          <div className="flex flex-col items-center justify-center gap-3 py-10 text-ink-muted">
             <FileText size={40} className="opacity-40" aria-hidden="true" />
             <p className="text-base font-medium">No hay documentos.</p>
             <p className="text-sm">Sube un PDF o una imagen para empezar.</p>
@@ -261,27 +263,27 @@ export const DocumentManager: React.FC = () => {
                 className={`${dragId === doc.id_document ? 'opacity-50' : ''}`}
               >
                 <Card>
-                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-4">
-                    <div className="flex items-center gap-4 min-w-0">
+                  <div className="flex flex-col justify-between gap-4 p-4 sm:flex-row sm:items-center">
+                    <div className="flex min-w-0 items-center gap-4">
                       <span
-                        className="p-3 bg-primary/10 rounded-lg text-primary cursor-grab active:cursor-grabbing"
+                        className="cursor-grab rounded-lg bg-muted p-3 text-ink-muted active:cursor-grabbing"
                         aria-hidden="true"
                       >
                         <GripVertical size={22} />
                       </span>
-                      <span className="p-3 bg-primary/10 rounded-lg text-primary" aria-hidden="true">
+                      <span className="rounded-lg bg-brand/10 p-3 text-brand-strong" aria-hidden="true">
                         <FileText size={26} />
                       </span>
                       <div className="min-w-0">
                         <div className="flex flex-wrap items-center gap-2">
-                          <h3 className="text-base font-semibold text-primary-dark truncate">
+                          <h3 className="truncate text-base font-semibold text-ink">
                             {doc.title}
                           </h3>
-                          <span className="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-secondary/30 text-primary-dark">
+                          <StatusBadge tone="neutral">
                             {DOCUMENT_TYPE_LABELS[doc.document_type] ?? doc.document_type ?? 'Otro'}
-                          </span>
+                          </StatusBadge>
                         </div>
-                        <p className="text-sm text-text-secondary truncate">
+                        <p className="truncate text-sm text-ink-muted">
                           {doc.file_name} · {formatFileSize(doc.size_bytes)} · {formatDate(doc.created_at)}
                         </p>
                       </div>
@@ -292,9 +294,9 @@ export const DocumentManager: React.FC = () => {
                         type="button"
                         onClick={() => openEdit(doc)}
                         aria-label={`Editar ${doc.title}`}
-                        className="p-2 rounded-lg text-primary hover:bg-blue-50 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                        className="rounded-lg p-2 text-brand-strong transition-colors hover:bg-brand/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-strong"
                       >
-                        <Edit size={18} />
+                        <Pencil size={18} />
                       </button>
                       {downloadUrl ? (
                         <a
@@ -302,13 +304,13 @@ export const DocumentManager: React.FC = () => {
                           target="_blank"
                           rel="noopener noreferrer"
                           aria-label={`Descargar ${doc.title}`}
-                          className="p-2 rounded-lg text-primary hover:bg-gray-100 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                          className="rounded-lg p-2 text-ink-muted transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-strong"
                         >
                           <Download size={18} />
                         </a>
                       ) : (
                         <span
-                          className="p-2 text-gray-300"
+                          className="p-2 text-ink-muted"
                           title="Archivo no disponible"
                           aria-label="Archivo no disponible"
                         >
@@ -320,7 +322,7 @@ export const DocumentManager: React.FC = () => {
                         onClick={() => handleDelete(doc)}
                         disabled={deleting === doc.id_document}
                         aria-label={`Eliminar ${doc.title}`}
-                        className="p-2 rounded-lg text-red-500 hover:bg-red-50 transition-colors disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-400"
+                        className="rounded-lg p-2 text-danger transition-colors hover:bg-danger/10 disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-danger"
                       >
                         <Trash2 size={18} />
                       </button>
@@ -350,7 +352,7 @@ export const DocumentManager: React.FC = () => {
             required
           />
           <div className="flex flex-col gap-2">
-            <label htmlFor="edit-document-type" className="text-sm font-medium text-text-primary">
+            <label htmlFor="edit-document-type" className="text-sm font-medium text-ink">
               Tipo de documento
             </label>
             <select
@@ -367,7 +369,7 @@ export const DocumentManager: React.FC = () => {
             </select>
           </div>
           {formError && (
-            <p role="alert" className="text-sm text-red-600">
+            <p role="alert" className="text-sm text-danger">
               {formError}
             </p>
           )}
@@ -404,7 +406,7 @@ export const DocumentManager: React.FC = () => {
             required
           />
           <div className="flex flex-col gap-2">
-            <label htmlFor="upload-document-type" className="text-sm font-medium text-text-primary">
+            <label htmlFor="upload-document-type" className="text-sm font-medium text-ink">
               Tipo de documento
             </label>
             <select
@@ -421,18 +423,18 @@ export const DocumentManager: React.FC = () => {
             </select>
           </div>
           <div>
-            <span className="block text-sm font-medium text-text-primary mb-2">
+            <span className="mb-2 block text-sm font-medium text-ink">
               Archivo
             </span>
-            <div className="border-2 border-dashed border-gray-300 rounded-lg p-6 text-center hover:border-primary transition-colors">
-              <Upload size={36} className="mx-auto text-gray-400 mb-2" aria-hidden="true" />
-              <p className="text-sm text-text-secondary">
+            <div className="rounded-lg border-2 border-dashed border-line p-6 text-center transition-colors hover:border-brand-strong">
+              <Upload size={36} className="mx-auto mb-2 text-ink-muted" aria-hidden="true" />
+              <p className="text-sm text-ink-muted">
                 {file ? file.name : 'Selecciona un archivo'}
               </p>
-              <p className="text-xs text-text-secondary mt-1">PDF, DOC, DOCX, PNG, JPG o WebP</p>
+              <p className="mt-1 text-xs text-ink-muted">PDF, DOC, DOCX, PNG, JPG o WebP</p>
               <label
                 htmlFor="document-file"
-                className="mt-3 inline-block cursor-pointer rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-white hover:bg-primary-light focus-within:ring-2 focus-within:ring-accent-yellow"
+                className="mt-3 inline-block cursor-pointer rounded-lg bg-action px-4 py-2 text-sm font-semibold text-ink transition-colors hover:bg-action-hover hover:text-white focus-within:ring-2 focus-within:ring-brand-strong"
               >
                 Elegir archivo
               </label>
@@ -447,7 +449,7 @@ export const DocumentManager: React.FC = () => {
             />
           </div>
           {formError && (
-            <p role="alert" className="text-sm text-red-600">
+            <p role="alert" className="text-sm text-danger">
               {formError}
             </p>
           )}

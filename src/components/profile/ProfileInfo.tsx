@@ -3,6 +3,8 @@ import { Camera } from 'lucide-react';
 import { Card } from '../ui/Card';
 import { Input } from '../ui/Input';
 import { Button } from '../ui/Button';
+import { PageHeader } from '../ui/PageHeader';
+import { StatusBadge } from '../ui/StatusBadge';
 import { LoadingSpinner } from '../ui/LoadingSpinner';
 import { useAuth } from '../../context/AuthContext';
 import { updateProfile, uploadProfileImage } from '../../lib/api/profiles';
@@ -126,30 +128,33 @@ export const ProfileInfo: React.FC = () => {
 
   return (
     <div className="space-y-6">
-      <h2 className="text-2xl font-bold text-primary-dark">Mi Perfil</h2>
+      <PageHeader
+        title="Perfil"
+        description="Actualiza tus datos personales, tu imagen y tu contraseña."
+      />
 
       {message && (
-        <div className="bg-green-50 text-green-700 p-3 rounded-lg text-sm font-medium">
+        <div className="rounded-lg border border-success/20 bg-success/10 p-3 text-sm font-medium text-success">
           {message}
         </div>
       )}
       {error && (
-        <div className="bg-red-50 text-red-600 p-3 rounded-lg text-sm font-medium">
+        <div className="rounded-lg border border-danger/20 bg-danger/10 p-3 text-sm font-medium text-danger">
           {error}
         </div>
       )}
 
-      <Card>
-        <div className="flex items-center gap-6 mb-6 pb-6 border-b border-gray-100">
+      <Card className="p-5 sm:p-6">
+        <div className="mb-6 flex items-center gap-6 border-b border-line pb-6">
           <div className="relative group">
             {profile.image_url ? (
               <img
                 src={profile.image_url}
                 alt={fullName}
-                className="w-24 h-24 rounded-full object-cover border-4 border-accent-yellow"
+                className="h-24 w-24 rounded-full object-cover ring-4 ring-line"
               />
             ) : (
-              <div className="w-24 h-24 rounded-full bg-primary border-4 border-accent-yellow flex items-center justify-center text-white text-3xl font-bold">
+              <div className="flex h-24 w-24 items-center justify-center rounded-full bg-brand-strong text-3xl font-semibold text-white ring-4 ring-line">
                 {firstNameLetter}
               </div>
             )}
@@ -169,14 +174,14 @@ export const ProfileInfo: React.FC = () => {
               onChange={handleImageUpload}
             />
             {uploadingImage && (
-              <div className="absolute -bottom-2 left-1/2 -translate-x-1/2 bg-primary-dark text-white text-xs px-2 py-0.5 rounded-full whitespace-nowrap">
+              <div className="absolute -bottom-2 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-ink px-2 py-0.5 text-xs text-white">
                 Subiendo...
               </div>
             )}
           </div>
           <div>
-            <h3 className="text-xl font-bold text-primary-dark">{fullName}</h3>
-            <p className="text-sm text-text-secondary capitalize">{roleName.toLowerCase()}</p>
+            <h3 className="text-xl font-semibold text-ink">{fullName}</h3>
+            <p className="text-sm capitalize text-ink-muted">{roleName.toLowerCase()}</p>
           </div>
         </div>
 
@@ -216,16 +221,12 @@ export const ProfileInfo: React.FC = () => {
           </div>
 
           <div className="flex items-center gap-4">
-            <span className="text-sm font-medium text-text-primary">
+            <span className="text-sm font-medium text-ink">
               Estado:
             </span>
-            <span className={`px-4 py-2 font-semibold rounded-lg ${
-              profile.is_active !== false
-                ? 'bg-accent-yellow text-primary-dark'
-                : 'bg-gray-300 text-text-secondary'
-            }`}>
+            <StatusBadge tone={profile.is_active !== false ? 'success' : 'neutral'}>
               {profile.is_active !== false ? 'Activo' : 'Inactivo'}
-            </span>
+            </StatusBadge>
           </div>
 
           <div className="flex gap-4">
@@ -236,8 +237,8 @@ export const ProfileInfo: React.FC = () => {
         </form>
       </Card>
 
-      <Card>
-        <h3 className="text-xl font-bold text-primary-dark mb-4">
+      <Card className="p-5 sm:p-6">
+        <h3 className="mb-4 text-xl font-semibold text-ink">
           Cambiar contraseña
         </h3>
         <form onSubmit={handlePasswordChange} className="space-y-4">

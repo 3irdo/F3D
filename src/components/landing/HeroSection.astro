@@ -2,75 +2,73 @@
 import { withBase } from "../../lib/withBase";
 ---
 
-<section class="relative bg-primary-dark text-white min-h-[78vh] flex items-center overflow-hidden py-24 px-4">
-  <div class="absolute inset-0 opacity-[0.12]" style="background-image: linear-gradient(rgba(255,255,255,.35) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.35) 1px, transparent 1px); background-size: 56px 56px;"></div>
-  <div class="absolute -top-32 -right-24 h-96 w-96 rounded-full bg-primary/40 blur-3xl"></div>
-  <div class="absolute bottom-0 left-1/4 h-80 w-80 rounded-full bg-accent-yellow/10 blur-3xl"></div>
+<section class="relative bg-ink text-white py-20 md:py-28 px-4 overflow-hidden">
+  <div class="absolute inset-0 opacity-[0.07]" style="background-image: linear-gradient(rgba(255,255,255,.6) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.6) 1px, transparent 1px); background-size: 48px 48px;"></div>
 
   <div class="relative z-10 max-w-7xl mx-auto w-full grid lg:grid-cols-2 gap-14 items-center">
     <div class="space-y-8">
-      <span class="inline-flex items-center gap-2 rounded-full border border-accent-yellow/40 bg-accent-yellow/10 px-4 py-1.5 text-xs font-semibold uppercase tracking-[0.18em] text-accent-yellow">
+      <span class="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/5 px-4 py-1.5 text-[11px] font-medium uppercase tracking-[0.18em] text-white/70">
         Plataforma B2B + B2C para impresión 3D
       </span>
-      <h1 class="text-5xl md:text-6xl lg:text-7xl font-black leading-[1.05] tracking-tight">
+      <h1 class="text-4xl md:text-5xl lg:text-6xl font-semibold leading-[1.05] tracking-tight">
         Del diseño<br />
-        <span class="text-accent-yellow">a tu espacio.</span>
+        <span class="text-action">a tu espacio.</span>
       </h1>
-      <p class="text-lg md:text-xl text-blue-100 leading-relaxed max-w-xl">
+      <p class="text-base md:text-lg text-white/70 leading-relaxed max-w-xl">
         Tiendas e-commerce para empresas de impresión 3D y un configurador de
         estanterías modulares que genera archivos STL listos para imprimir.
         Fraktal 3D conecta la solicitud del cliente con la fabricación bajo demanda.
       </p>
-      <div class="flex flex-col sm:flex-row gap-4 pt-2">
+      <div class="flex flex-col sm:flex-row gap-3 pt-2">
         <a
           href={withBase("store")}
-          class="bg-accent-yellow hover:bg-secondary-light text-primary-dark font-bold rounded-lg transition-all duration-300 py-4 px-8 text-center shadow-brand hover:-translate-y-0.5"
+          class="inline-flex items-center justify-center bg-action text-ink hover:bg-action-hover hover:text-white h-12 px-6 rounded-lg text-sm font-medium transition-colors"
         >
           Explorar tienda
         </a>
         <a
           href="#nosotros"
-          class="border border-white/30 hover:border-accent-yellow hover:text-accent-yellow text-white font-semibold rounded-lg transition-colors py-4 px-8 text-center"
+          class="inline-flex items-center justify-center border border-white/20 text-white hover:bg-white/5 h-12 px-6 rounded-lg text-sm font-medium transition-colors"
         >
           Conocer la plataforma
         </a>
       </div>
       <div class="grid grid-cols-3 gap-4 pt-6 border-t border-white/10 max-w-lg">
         <div>
-          <p class="text-2xl font-black text-accent-yellow">B2B</p>
-          <p class="text-xs text-blue-200 mt-1">Tiendas para empresas</p>
+          <p class="text-lg font-semibold text-white">B2B</p>
+          <p class="text-xs text-white/50 mt-1">Tiendas para empresas</p>
         </div>
         <div>
-          <p class="text-2xl font-black text-accent-yellow">B2C</p>
-          <p class="text-xs text-blue-200 mt-1">STL a medida</p>
+          <p class="text-lg font-semibold text-white">B2C</p>
+          <p class="text-xs text-white/50 mt-1">STL a medida</p>
         </div>
         <div>
-          <p class="text-2xl font-black text-accent-yellow">Medellín</p>
-          <p class="text-xs text-blue-200 mt-1">Mercado inicial</p>
+          <p class="text-lg font-semibold text-white">Medellín</p>
+          <p class="text-xs text-white/50 mt-1">Mercado inicial</p>
         </div>
       </div>
     </div>
 
     <div class="relative flex justify-center lg:justify-end">
-      <div class="relative w-full max-w-md rounded-[2rem] border border-white/15 bg-white/10 p-8 backdrop-blur-sm shadow-brand">
-        <div class="absolute -top-4 left-8 rounded-full bg-accent-yellow px-4 py-1.5 text-xs font-bold text-primary-dark shadow-lg">
-          Diseño modular
+      <div class="relative w-full max-w-md rounded-xl border border-white/10 bg-white/[0.03] p-6">
+        <div class="relative overflow-hidden rounded-lg border border-white/5">
+          <div class="absolute inset-0 opacity-[0.07]" style="background-image: linear-gradient(rgba(255,255,255,.6) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.6) 1px, transparent 1px); background-size: 32px 32px;"></div>
+          <img
+            src={withBase('/brand/fraktal-icon.png')}
+            alt="Fraktal 3D"
+            width={512}
+            height={512}
+            class="relative w-full h-auto max-h-72 object-contain p-6"
+          />
         </div>
-        <img
-          src={withBase('/brand/fraktal-icon.png')}
-          alt="Fraktal 3D"
-          width={512}
-          height={512}
-          class="w-full h-auto max-h-80 object-contain drop-shadow-2xl"
-        />
-        <div class="grid grid-cols-2 gap-3 mt-2">
-          <div class="rounded-xl bg-primary-dark/70 border border-white/10 p-4">
-            <p class="text-xs text-blue-200">Catálogo y pedidos</p>
-            <p class="text-sm font-bold text-white mt-1">Todo centralizado</p>
+        <div class="mt-6 border-t border-white/10">
+          <div class="flex items-center justify-between gap-4 py-3 border-b border-white/10">
+            <span class="text-[11px] uppercase tracking-[0.14em] text-white/50">Catálogo y pedidos</span>
+            <span class="text-sm font-medium text-white">Centralizado</span>
           </div>
-          <div class="rounded-xl bg-primary-dark/70 border border-white/10 p-4">
-            <p class="text-xs text-blue-200">Salida</p>
-            <p class="text-sm font-bold text-white mt-1">Archivo STL</p>
+          <div class="flex items-center justify-between gap-4 py-3">
+            <span class="text-[11px] uppercase tracking-[0.14em] text-white/50">Salida STL</span>
+            <span class="text-sm font-medium text-white">Listo para imprimir</span>
           </div>
         </div>
       </div>

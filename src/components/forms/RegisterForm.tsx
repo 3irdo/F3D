@@ -93,25 +93,26 @@ export const RegisterForm: React.FC = () => {
   }
 
   return (
-    <div className="bg-slate-50 rounded-2xl shadow-sm border border-gray-100/50 p-8 md:p-10 w-full max-w-md">
-      <div className="text-center mb-10">
+    <div className="bg-surface border border-line rounded-xl p-8 md:p-10 w-full max-w-md">
+      <div className="text-center mb-8">
         <div className="flex justify-center mb-4">
           <BrandLogo size="lg" />
         </div>
-        <h1 className="text-2xl font-bold text-primary-dark mb-1 tracking-tight">Crea tu cuenta</h1>
-        <h2 className="text-base font-medium text-text-secondary">Empieza a comprar o vender en Fraktal 3D</h2>
+        <h1 className="text-2xl font-semibold text-ink mb-1 tracking-tight">Crea tu cuenta</h1>
+        <h2 className="text-sm text-ink-muted">Empieza a comprar o vender en Fraktal 3D</h2>
       </div>
 
       <form onSubmit={handleSubmit} className="space-y-5">
         <div>
-          <label className="block text-sm font-medium text-gray-700 mb-1">Empresa</label>
+          <label htmlFor="register-company" className="block text-sm font-medium text-ink mb-1">Empresa</label>
           {loadingClients ? (
-            <div className="input-field text-sm text-text-secondary flex items-center gap-2">
-              <div className="w-4 h-4 border-2 border-primary border-t-transparent rounded-full animate-spin" />
+            <div className="input-field text-sm text-ink-muted flex items-center gap-2">
+              <div className="w-4 h-4 border-2 border-brand-strong border-t-transparent rounded-full animate-spin" />
               Cargando empresas...
             </div>
           ) : (
             <select
+              id="register-company"
               value={selectedClient}
               onChange={(e) => setSelectedClient(e.target.value)}
               className="input-field"
@@ -174,13 +175,13 @@ export const RegisterForm: React.FC = () => {
         />
 
         {successMsg && (
-          <p role="status" className="bg-green-50 text-green-700 p-3 rounded-lg text-sm font-medium text-center">
+          <p role="status" className="border border-success/20 bg-success/10 text-success p-3 rounded-lg text-sm font-medium text-center">
             {successMsg}
           </p>
         )}
 
         {errorMsg && (
-          <p role="alert" className="text-red-500 text-sm text-center">{errorMsg}</p>
+          <p role="alert" className="text-danger text-sm text-center">{errorMsg}</p>
         )}
 
         <Button
@@ -194,9 +195,9 @@ export const RegisterForm: React.FC = () => {
       </form>
 
       <div className="mt-6 text-center">
-        <p className="text-text-secondary">
+        <p className="text-sm text-ink-muted">
           ¿Ya tienes una cuenta?{' '}
-          <a href={withBase('login')} className="text-primary font-medium hover:underline">
+          <a href={withBase('login')} className="text-brand-strong font-medium hover:underline">
             Iniciar sesión
           </a>
         </p>

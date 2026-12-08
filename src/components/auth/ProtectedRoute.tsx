@@ -31,7 +31,7 @@ const ProtectedRoute: React.FC<ProtectedRouteProps> = ({ children }) => {
   if (isLoading && showLoading) {
     return (
       <div className="flex h-screen items-center justify-center">
-        <p className="text-gray-400 text-sm">Verificando sesión...</p>
+        <p className="text-ink-muted text-sm">Verificando sesión...</p>
       </div>
     )
   }

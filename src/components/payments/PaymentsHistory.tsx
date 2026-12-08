@@ -4,6 +4,8 @@ import { Card } from '../ui/Card';
 import { Button } from '../ui/Button';
 import { Modal } from '../ui/Modal';
 import { Input } from '../ui/Input';
+import { PageHeader } from '../ui/PageHeader';
+import { StatusBadge } from '../ui/StatusBadge';
 import { LoadingSpinner, ErrorMessage } from '../ui/LoadingSpinner';
 import { TenantSelect } from '../admin/TenantSelect';
 import { useAuth, ROLE_NAMES } from '../../context/AuthContext';
@@ -15,7 +17,7 @@ import {
   PAYMENT_METHOD_LABELS,
   PAYMENT_METHOD_OPTIONS,
   PAYMENT_STATUS_LABELS,
-  PAYMENT_STATUS_STYLES,
+  PAYMENT_STATUS_TONES,
   PAYMENT_TYPE_LABELS,
   formatDate,
   formatMoney,
@@ -133,66 +135,66 @@ export const PaymentHistory: React.FC = () => {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:justify-between sm:items-end gap-4">
-        <div>
-          <h1 className="text-2xl font-bold text-primary-dark">Pagos</h1>
-          <p className="text-sm text-text-secondary mt-1">
-            {canManage ? 'Pagos registrados en la empresa.' : 'Tus pagos registrados.'}
-          </p>
-        </div>
-        <div className="flex flex-col sm:flex-row sm:items-end gap-3">
-          <TenantSelect
-            isF3D={scope.isF3D}
-            clients={scope.clients}
-            value={scope.clientId}
-            onChange={scope.setClientId}
-          />
-          {canManage && scope.clientId && (
-            <Button variant="accent" onClick={openCreate} className="w-full sm:w-auto">
-              <span className="inline-flex items-center gap-2">
-                <Plus size={18} aria-hidden="true" />
-                Registrar pago
-              </span>
-            </Button>
-          )}
-        </div>
-      </div>
+      <PageHeader
+        title="Pagos"
+        description={
+          canManage ? 'Pagos registrados en la empresa.' : 'Tus pagos registrados.'
+        }
+        actions={
+          <>
+            <TenantSelect
+              isF3D={scope.isF3D}
+              clients={scope.clients}
+              value={scope.clientId}
+              onChange={scope.setClientId}
+            />
+            {canManage && scope.clientId && (
+              <Button variant="primary" onClick={openCreate} className="w-full sm:w-auto">
+                <span className="inline-flex items-center gap-2">
+                  <Plus size={18} aria-hidden="true" />
+                  Registrar pago
+                </span>
+              </Button>
+            )}
+          </>
+        }
+      />
 
       {actionError && (
-        <div role="alert" className="bg-red-50 text-red-700 border border-red-200 rounded-lg p-3 text-sm">
+        <div role="alert" className="rounded-lg border border-danger/25 bg-danger/10 p-3 text-sm text-danger">
           {actionError}
         </div>
       )}
 
       {!scope.clientId && !isF3D ? (
-        <Card>
-          <p className="text-text-secondary text-sm">Tu perfil no tiene una empresa asignada.</p>
+        <Card className="p-5 sm:p-6">
+          <p className="text-sm text-ink-muted">Tu perfil no tiene una empresa asignada.</p>
         </Card>
       ) : !scope.clientId ? (
-        <Card>
-          <p className="text-text-secondary text-sm">Elige una empresa para ver sus pagos.</p>
+        <Card className="p-5 sm:p-6">
+          <p className="text-sm text-ink-muted">Elige una empresa para ver sus pagos.</p>
         </Card>
       ) : (
         <Card>
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[880px]">
+            <table className="data-table min-w-[880px]">
               <caption className="sr-only">Historial de pagos</caption>
               <thead>
-                <tr className="border-b border-gray-200">
-                  <th scope="col" className="text-left py-4 px-4 font-semibold text-text-primary">Usuario</th>
-                  <th scope="col" className="text-left py-4 px-4 font-semibold text-text-primary">Concepto</th>
-                  <th scope="col" className="text-left py-4 px-4 font-semibold text-text-primary">Tipo</th>
-                  <th scope="col" className="text-left py-4 px-4 font-semibold text-text-primary">Estado</th>
-                  <th scope="col" className="text-left py-4 px-4 font-semibold text-text-primary">Método</th>
-                  <th scope="col" className="text-right py-4 px-4 font-semibold text-text-primary">Monto</th>
-                  <th scope="col" className="text-left py-4 px-4 font-semibold text-text-primary">Fecha</th>
-                  {canManage && <th scope="col" className="text-right py-4 px-4 font-semibold text-text-primary">Acciones</th>}
+                <tr>
+                  <th scope="col">Usuario</th>
+                  <th scope="col">Concepto</th>
+                  <th scope="col">Tipo</th>
+                  <th scope="col">Estado</th>
+                  <th scope="col">Método</th>
+                  <th scope="col" className="text-right">Monto</th>
+                  <th scope="col">Fecha</th>
+                  {canManage && <th scope="col" className="text-right">Acciones</th>}
                 </tr>
               </thead>
               <tbody>
                 {(payments ?? []).length === 0 ? (
                   <tr>
-                    <td colSpan={canManage ? 8 : 7} className="py-8 text-center text-text-secondary">
+                    <td colSpan={canManage ? 8 : 7} className="py-8 text-center text-ink-muted">
                       No hay pagos registrados.
                     </td>
                   </tr>
@@ -206,39 +208,35 @@ export const PaymentHistory: React.FC = () => {
                       : '—';
 
                     return (
-                      <tr key={payment.id_payment} className="border-b border-gray-100 hover:bg-gray-50">
-                        <td className="py-4 px-4 text-sm font-medium">{personName}</td>
-                        <td className="py-4 px-4">{payment.concept || 'Pago'}</td>
-                        <td className="py-4 px-4 text-sm text-text-secondary">
+                      <tr key={payment.id_payment}>
+                        <td className="text-sm font-medium text-ink">{personName}</td>
+                        <td>{payment.concept || 'Pago'}</td>
+                        <td className="text-sm text-ink-muted">
                           {PAYMENT_TYPE_LABELS[payment.payment_type] ?? payment.payment_type}
                         </td>
-                        <td className="py-4 px-4">
-                          <span
-                            className={`px-3 py-1 rounded-full text-xs font-semibold ${
-                              PAYMENT_STATUS_STYLES[payment.status] ?? 'bg-gray-100 text-gray-700'
-                            }`}
-                          >
+                        <td>
+                          <StatusBadge tone={PAYMENT_STATUS_TONES[payment.status] ?? 'neutral'}>
                             {PAYMENT_STATUS_LABELS[payment.status] ?? payment.status}
-                          </span>
+                          </StatusBadge>
                         </td>
-                        <td className="py-4 px-4 text-sm text-text-secondary">
+                        <td className="text-sm text-ink-muted">
                           {PAYMENT_METHOD_LABELS[payment.payment_method] ?? payment.payment_method}
                         </td>
-                        <td className="py-4 px-4 text-right font-semibold text-primary">
+                        <td className="table-num font-semibold text-ink">
                           {formatMoney(payment.amount)}
                         </td>
-                        <td className="py-4 px-4 text-sm text-text-secondary">
+                        <td className="text-sm text-ink-muted">
                           {formatDate(payment.created_at)}
                         </td>
                         {canManage && (
-                          <td className="py-4 px-4">
+                          <td>
                             <div className="flex justify-end">
                               <button
                                 type="button"
                                 onClick={() => handleDelete(payment)}
                                 disabled={deleting === payment.id_payment}
                                 aria-label={`Eliminar pago ${payment.concept ?? payment.id_payment}`}
-                                className="p-2 rounded-lg text-red-500 hover:bg-red-50 transition-colors disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-400"
+                                className="rounded-lg p-2 text-danger transition-colors hover:bg-danger/10 disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-danger"
                               >
                                 <Trash2 size={17} />
                               </button>
@@ -258,8 +256,8 @@ export const PaymentHistory: React.FC = () => {
       <Modal isOpen={showModal} onClose={() => setShowModal(false)} title="Registrar pago">
         <form onSubmit={handleCreate} className="space-y-4">
           <div className="flex flex-col gap-2">
-            <label htmlFor="payment-user" className="text-sm font-medium text-text-primary">
-              Usuario <span className="text-red-500">*</span>
+            <label htmlFor="payment-user" className="text-sm font-medium text-ink">
+              Usuario <span className="text-danger">*</span>
             </label>
             <select
               id="payment-user"
@@ -297,8 +295,8 @@ export const PaymentHistory: React.FC = () => {
           />
 
           <div className="flex flex-col gap-2">
-            <label htmlFor="payment-method" className="text-sm font-medium text-text-primary">
-              Método de pago <span className="text-red-500">*</span>
+            <label htmlFor="payment-method" className="text-sm font-medium text-ink">
+              Método de pago <span className="text-danger">*</span>
             </label>
             <select
               id="payment-method"
@@ -316,7 +314,7 @@ export const PaymentHistory: React.FC = () => {
           </div>
 
           {formError && (
-            <p role="alert" className="text-sm text-red-600">
+            <p role="alert" className="text-sm text-danger">
               {formError}
             </p>
           )}

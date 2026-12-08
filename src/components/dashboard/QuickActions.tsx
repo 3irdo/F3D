@@ -1,74 +1,93 @@
 import React from 'react';
 import { ShoppingBag, ClipboardList, DollarSign, UserCircle, Settings, ArrowRight } from 'lucide-react';
-import { Card } from '../ui/Card';
 import { withBase } from '../../lib/withBase';
 import { useAuth, ROLE_NAMES } from '../../context/AuthContext';
 
 export const QuickActions: React.FC = () => {
   const { hasRole } = useAuth();
+  const isManager = hasRole(ROLE_NAMES.MANAGER);
   const isAdmin = hasRole(ROLE_NAMES.ADMIN) || hasRole(ROLE_NAMES.F3D);
 
-  const actions = [
-    {
-      href: withBase('/store'),
-      label: 'Tienda',
-      description: 'Explorar el catálogo',
-      icon: ShoppingBag,
-    },
-    {
-      href: withBase('/orders'),
-      label: 'Pedidos',
-      description: 'Revisar y actualizar pedidos',
-      icon: ClipboardList,
-    },
-    {
-      href: withBase('/payments'),
-      label: 'Pagos',
-      description: 'Historial de transacciones',
-      icon: DollarSign,
-    },
-    ...(isAdmin
-      ? [
-          {
-            href: withBase('/admin'),
-            label: 'Administración',
-            description: 'Catálogo, usuarios y empresas',
-            icon: Settings,
-          },
-        ]
-      : []),
-    {
-      href: withBase('/profile'),
-      label: 'Perfil',
-      description: 'Datos de tu cuenta',
-      icon: UserCircle,
-    },
-  ];
+  const actions = isManager
+    ? [
+        {
+          href: withBase('/store'),
+          label: 'Tienda',
+          description: 'Explorar el catálogo',
+          icon: ShoppingBag,
+        },
+        {
+          href: withBase('/orders'),
+          label: 'Pedidos',
+          description: 'Revisar y actualizar pedidos',
+          icon: ClipboardList,
+        },
+        {
+          href: withBase('/admin'),
+          label: 'Administración',
+          description: 'Catálogo, categorías y usuarios',
+          icon: Settings,
+        },
+      ]
+    : [
+        {
+          href: withBase('/store'),
+          label: 'Tienda',
+          description: 'Explorar el catálogo',
+          icon: ShoppingBag,
+        },
+        {
+          href: withBase('/orders'),
+          label: 'Pedidos',
+          description: 'Revisar y actualizar pedidos',
+          icon: ClipboardList,
+        },
+        {
+          href: withBase('/payments'),
+          label: 'Pagos',
+          description: 'Historial de transacciones',
+          icon: DollarSign,
+        },
+        ...(isAdmin
+          ? [
+              {
+                href: withBase('/admin'),
+                label: 'Administración',
+                description: 'Catálogo, usuarios y empresas',
+                icon: Settings,
+              },
+            ]
+          : []),
+        {
+          href: withBase('/profile'),
+          label: 'Perfil',
+          description: 'Datos de tu cuenta',
+          icon: UserCircle,
+        },
+      ];
 
   return (
-    <Card className="mb-8">
-      <h2 className="text-2xl font-bold text-primary-dark mb-6">Accesos rápidos</h2>
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+    <section>
+      <h2 className="text-lg font-semibold text-ink">Accesos rápidos</h2>
+      <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
         {actions.map((action) => {
           const Icon = action.icon;
           return (
             <a
               key={action.href}
               href={action.href}
-              className="flex items-center gap-3 rounded-xl border border-gray-200 bg-white p-4 hover:border-primary hover:shadow-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+              className="flex items-start gap-3 rounded-xl border border-line bg-surface p-4 transition-colors hover:bg-muted"
             >
-              <span className="p-2.5 rounded-lg bg-primary/10 text-primary">
-                <Icon size={22} aria-hidden="true" />
-              </span>
+              <Icon size={18} className="mt-0.5 flex-shrink-0 text-ink-muted" aria-hidden="true" />
               <span className="min-w-0 flex-1">
-                <span className="block font-semibold text-primary-dark">{action.label}</span>
-                <span className="block text-sm text-text-secondary">{action.description}</span>
+                <span className="block text-sm font-medium text-ink">{action.label}</span>
+                <span className="mt-0.5 block text-xs text-ink-muted">{action.description}</span>
               </span>
-              <ArrowRight size={18} className="text-text-secondary shrink-0" aria-hidden="true" />
+              <ArrowRight size={16} className="mt-0.5 flex-shrink-0 text-ink-muted" aria-hidden="true" />
             </a>
           );
         })}
       </div>
-    </Card>
+    </section>
   );
 };

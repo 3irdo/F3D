@@ -46,8 +46,8 @@ export const Input: React.FC<InputProps> = ({
   return (
     <div className={`flex flex-col gap-2 ${className}`}>
       {label && (
-        <label htmlFor={inputId} className="text-sm font-medium text-text-primary">
-          {label} {required && <span className="text-red-500">*</span>}
+        <label htmlFor={inputId} className="text-sm font-medium text-ink">
+          {label} {required && <span className="text-danger">*</span>}
         </label>
       )}
       <input
@@ -67,12 +67,12 @@ export const Input: React.FC<InputProps> = ({
         maxLength={maxLength}
         aria-invalid={error ? true : undefined}
         aria-describedby={error ? errorId : undefined}
-        className={`input-field disabled:bg-gray-100 disabled:cursor-not-allowed ${
-          error ? 'border-red-400 focus:ring-red-400' : ''
+        className={`input-field disabled:bg-muted disabled:cursor-not-allowed ${
+          error ? 'border-danger focus:border-danger focus:ring-danger' : ''
         }`}
       />
       {error && (
-        <p id={errorId} className="text-xs text-red-600">
+        <p id={errorId} className="text-xs text-danger">
           {error}
         </p>
       )}

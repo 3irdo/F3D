@@ -30,19 +30,19 @@ export const TenantSelect: React.FC<TenantSelectProps> = ({
   if (!isF3D) return null
 
   return (
-    <div className={`flex flex-col gap-1.5 ${className}`}>
+    <div className={`flex w-full flex-col gap-1.5 sm:w-auto ${className}`}>
       <label
         htmlFor={selectId}
-        className="text-sm font-medium text-text-primary inline-flex items-center gap-1.5"
+        className="inline-flex items-center gap-1.5 text-sm font-medium text-ink"
       >
-        <Building2 size={15} className="text-primary" aria-hidden="true" />
+        <Building2 size={15} className="text-ink-muted" aria-hidden="true" />
         {label}
       </label>
       <select
         id={selectId}
         value={value ?? ''}
         onChange={(event) => onChange(event.target.value)}
-        className="input-field text-sm py-1.5 pr-8 min-w-[200px]"
+        className="input-field text-sm py-1.5 pr-8 w-full sm:min-w-[200px]"
         disabled={clients.length === 0}
       >
         {clients.length === 0 ? (

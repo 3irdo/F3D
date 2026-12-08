@@ -43,13 +43,13 @@ export const LoginForm: React.FC = () => {
   }
 
   return (
-    <div className="bg-slate-50 rounded-2xl shadow-sm border border-gray-100/50 p-8 md:p-10 w-full max-w-md">
-      <div className="text-center mb-10">
+    <div className="bg-surface border border-line rounded-xl p-8 md:p-10 w-full max-w-md">
+      <div className="text-center mb-8">
         <div className="flex justify-center mb-4">
           <BrandLogo size="lg" />
         </div>
-        <h1 className="text-2xl font-bold text-primary-dark mb-1 tracking-tight">Bienvenido de nuevo</h1>
-        <h2 className="text-base font-medium text-text-secondary">Inicia sesión en tu cuenta</h2>
+        <h1 className="text-2xl font-semibold text-ink mb-1 tracking-tight">Bienvenido de nuevo</h1>
+        <h2 className="text-sm text-ink-muted">Inicia sesión en tu cuenta</h2>
       </div>
 
       <form onSubmit={handleSubmit} className="space-y-6">
@@ -76,7 +76,7 @@ export const LoginForm: React.FC = () => {
         />
 
         {errorMsg && (
-          <p role="alert" aria-live="polite" className="text-red-500 text-sm text-center">{errorMsg}</p>
+          <p role="alert" aria-live="polite" className="text-danger text-sm text-center">{errorMsg}</p>
         )}
 
         <Button
@@ -90,9 +90,9 @@ export const LoginForm: React.FC = () => {
       </form>
 
       <div className="mt-6 text-center space-y-2">
-        <p className="text-text-secondary">
+        <p className="text-sm text-ink-muted">
           ¿No tienes una cuenta?{' '}
-          <a href={withBase('register')} className="text-primary font-medium hover:underline">
+          <a href={withBase('register')} className="text-brand-strong font-medium hover:underline">
             Registrarse
           </a>
         </p>

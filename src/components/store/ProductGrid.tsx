@@ -1,7 +1,7 @@
 import React, { useState, useMemo, useEffect } from 'react';
 import { ShoppingCart, Check, ArrowUpDown } from 'lucide-react';
 import { Card } from '../ui/Card';
-import { useAuth } from '../../context/AuthContext';
+import { useAuth, ROLE_NAMES } from '../../context/AuthContext';
 import { useCart } from '../../context/CartContext';
 import { useData } from '../../hooks/useData';
 import { getProducts } from '../../lib/api/products';
@@ -26,29 +26,62 @@ const stockFilters: { value: StockFilter; label: string }[] = [
 ];
 
 export const ProductGrid: React.FC = () => {
-  const { profile } = useAuth();
-  const clientId = profile?.client_id;
+  const { profile, isLoading: authLoading, hasRole } = useAuth();
+  const isF3D = hasRole(ROLE_NAMES.F3D);
+
+  // ADMIN/CUSTOMER ven exclusivamente el catálogo de su tenant.
+  // F3D y visitantes sin sesión ven el catálogo global con selector.
+  const fixedTenantId = isF3D ? null : (profile?.client_id ?? null);
+  const isGlobal = !authLoading && (isF3D || !fixedTenantId);
+
   const { addItem, items } = useCart();
   const [sort, setSort] = useState<SortOption>('default');
   const [stockFilter, setStockFilter] = useState<StockFilter>('all');
   const [clients, setClients] = useState<{ id_client: string; name: string }[]>([]);
-  const [selectedClient, setSelectedClient] = useState('');
+  const [selectedClient, setSelectedClient] = useState('__all__');
+  const [loadingClients, setLoadingClients] = useState(false);
 
   useEffect(() => {
-    getClients().then((data) => {
-      setClients(data);
-      if (!selectedClient) {
-        setSelectedClient(clientId ? clientId : '__all__');
-      }
-    }).catch(() => {});
-  }, [clientId]);
+    if (authLoading || !isGlobal) {
+      setClients([]);
+      setLoadingClients(false);
+      return;
+    }
 
-  const showAll = selectedClient === '__all__';
-  const activeClient = showAll ? null : (selectedClient || clientId);
+    let cancelled = false;
+    setLoadingClients(true);
+    getClients()
+      .then((data) => {
+        if (cancelled) return;
+        setClients(data ?? []);
+      })
+      .catch((err) => {
+        if (cancelled) return;
+        console.error(err);
+        setClients([]);
+      })
+      .finally(() => {
+        if (!cancelled) setLoadingClients(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [authLoading, isGlobal]);
+
+  useEffect(() => {
+    if (!isGlobal || selectedClient === '__all__' || clients.length === 0) return;
+    if (!clients.some((client) => client.id_client === selectedClient)) {
+      setSelectedClient('__all__');
+    }
+  }, [clients, isGlobal, selectedClient]);
+
+  const showAll = !fixedTenantId && selectedClient === '__all__';
+  const activeClient = fixedTenantId ?? (selectedClient === '__all__' ? null : selectedClient);
 
   const { data: products, isLoading, error } = useData(
-    () => getProducts(activeClient),
-    [activeClient]
+    () => (authLoading ? Promise.resolve([]) : getProducts(activeClient)),
+    [activeClient, authLoading]
   );
 
   const filtered = useMemo(() => {
@@ -69,33 +102,44 @@ export const ProductGrid: React.FC = () => {
 
   const inCart = (id: string) => items.some(i => i.id === id);
 
+  if (authLoading) return <LoadingSpinner message="Cargando catálogo..." />;
   if (isLoading) return <LoadingSpinner message="Cargando productos..." />;
   if (error) return <ErrorMessage message={error} />;
+
+  const selectedClientName = clients.find(c => c.id_client === activeClient)?.name;
 
   return (
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row gap-3 sm:gap-4 sm:items-center sm:justify-between">
         <h2 className="text-2xl font-bold text-primary-dark">
-          {showAll ? 'Todos los productos' : `Tienda ${clients.find(c => c.id_client === activeClient)?.name ?? ''}`}
+          {fixedTenantId
+            ? 'Tienda de tu empresa'
+            : showAll
+              ? 'Todos los productos'
+              : `Tienda ${selectedClientName ?? ''}`}
         </h2>
         <div className="flex flex-col sm:flex-row gap-2 sm:items-center sm:gap-3">
-          <select
-            value={showAll ? '__all__' : activeClient}
-            onChange={(e) => setSelectedClient(e.target.value)}
-            className="input-field text-sm py-1.5 pr-8 w-full sm:min-w-[180px]"
-          >
-            {clientId && <option value={clientId}>Mi empresa</option>}
-            <option value="__all__">Todas las empresas</option>
-            {clients.filter(c => c.id_client !== clientId).map((c) => (
-              <option key={c.id_client} value={c.id_client}>{c.name}</option>
-            ))}
-          </select>
+          {isGlobal && (
+            <select
+              value={selectedClient}
+              onChange={(e) => setSelectedClient(e.target.value)}
+              className="input-field text-sm py-1.5 pr-8 w-full sm:min-w-[180px]"
+              aria-label="Empresa del catálogo"
+              disabled={loadingClients}
+            >
+              <option value="__all__">Todas las empresas</option>
+              {clients.map((c) => (
+                <option key={c.id_client} value={c.id_client}>{c.name}</option>
+              ))}
+            </select>
+          )}
           <div className="flex items-center gap-2 w-full sm:w-auto">
             <ArrowUpDown size={16} className="text-text-secondary shrink-0" />
             <select
               value={sort}
               onChange={(e) => setSort(e.target.value as SortOption)}
               className="input-field text-sm py-1.5 pr-8 w-full sm:w-auto"
+              aria-label="Ordenar productos"
             >
               {sortOptions.map(o => (
                 <option key={o.value} value={o.value}>{o.label}</option>
@@ -106,6 +150,7 @@ export const ProductGrid: React.FC = () => {
             value={stockFilter}
             onChange={(e) => setStockFilter(e.target.value as StockFilter)}
             className="input-field text-sm py-1.5 pr-8 w-full sm:w-auto"
+            aria-label="Filtrar por disponibilidad"
           >
             {stockFilters.map(f => (
               <option key={f.value} value={f.value}>{f.label}</option>
@@ -155,6 +200,7 @@ export const ProductGrid: React.FC = () => {
                       price: product.price,
                       image_url: product.image_url ?? '',
                     })}
+                    aria-label={`Agregar ${product.name} al carrito`}
                     className={`w-10 h-10 rounded-full shadow-sm transition-colors flex items-center justify-center disabled:opacity-50 disabled:cursor-not-allowed ${
                       inCart(product.id_product)
                         ? 'bg-primary text-white hover:bg-primary-light'

@@ -1,4 +1,5 @@
-import React, { createContext, useContext, useState, useEffect } from 'react';
+import React, { createContext, useContext, useState, useEffect, useRef } from 'react';
+import { useAuth } from './AuthContext';
 
 interface CartItem {
   id: string;
@@ -21,18 +22,58 @@ interface CartContextType {
 const CartContext = createContext<CartContextType | undefined>(undefined);
 
 export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  const { user, isLoading: authLoading } = useAuth();
+  const storageKey = user?.id ? `cart:${user.id}` : 'cart:guest';
+
   const [items, setItems] = useState<CartItem[]>([]);
+  const [hydratedKey, setHydratedKey] = useState<string | null>(null);
+  const legacyChecked = useRef(false);
 
+  // Carga el carrito del usuario actual. Al cambiar de usuario (o al cerrar
+  // sesión) se recarga la clave correspondiente para no heredar ítems.
   useEffect(() => {
-    const storedCart = localStorage.getItem('cart');
-    if (storedCart) {
-      setItems(JSON.parse(storedCart));
+    if (authLoading) return;
+
+    let stored: string | null = null;
+    try {
+      stored = window.localStorage.getItem(storageKey);
+    } catch (err) {
+      console.error('No se pudo leer el carrito:', err);
     }
-  }, []);
 
+    // Migración única del carrito legado (clave 'cart') al primer montaje.
+    if (!legacyChecked.current) {
+      legacyChecked.current = true;
+      try {
+        const legacy = window.localStorage.getItem('cart');
+        if (!stored && legacy) {
+          stored = legacy;
+          window.localStorage.setItem(storageKey, legacy);
+        }
+        window.localStorage.removeItem('cart');
+      } catch (err) {
+        console.error('No se pudo migrar el carrito anterior:', err);
+      }
+    }
+
+    try {
+      setItems(stored ? JSON.parse(stored) : []);
+    } catch (err) {
+      console.error('Carrito guardado inválido:', err);
+      setItems([]);
+    }
+    setHydratedKey(storageKey);
+  }, [storageKey, authLoading]);
+
+  // Persiste solo cuando los ítems corresponden a la clave ya hidratada.
   useEffect(() => {
-    localStorage.setItem('cart', JSON.stringify(items));
-  }, [items]);
+    if (authLoading || hydratedKey !== storageKey) return;
+    try {
+      window.localStorage.setItem(storageKey, JSON.stringify(items));
+    } catch (err) {
+      console.error('No se pudo guardar el carrito:', err);
+    }
+  }, [items, storageKey, hydratedKey, authLoading]);
 
   const addItem = (item: Omit<CartItem, 'quantity'>) => {
     setItems((prevItems) => {

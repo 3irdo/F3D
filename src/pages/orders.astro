@@ -1,0 +1,8 @@
+---
+import { OrdersApp } from "../apps/OrdersApp";
+import HtmlLayout from "../layouts/HtmlLayout.astro";
+---
+
+<HtmlLayout title="Pedidos">
+  <OrdersApp client:load />
+</HtmlLayout>

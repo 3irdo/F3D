@@ -19,6 +19,7 @@ export const RegisterForm: React.FC = () => {
   const [isLoading, setIsLoading] = useState(false)
   const [loadingClients, setLoadingClients] = useState(true)
   const [errorMsg, setErrorMsg] = useState('')
+  const [successMsg, setSuccessMsg] = useState('')
 
   useEffect(() => {
     getClients()
@@ -40,6 +41,7 @@ export const RegisterForm: React.FC = () => {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     setErrorMsg('')
+    setSuccessMsg('')
 
     if (!selectedClient) {
       setErrorMsg('Selecciona una empresa')
@@ -54,16 +56,37 @@ export const RegisterForm: React.FC = () => {
     setIsLoading(true)
 
     try {
-      await register({
+      const result = await register({
         email: formData.email,
         password: formData.password,
         fullName: formData.fullName,
         phone: formData.phone,
         clientId: selectedClient,
       })
-      window.location.href = withBase('dashboard')
+
+      if (result.session) {
+        window.location.href = withBase('dashboard')
+        return
+      }
+
+      // Supabase tiene la confirmación de email activada: aún no hay sesión.
+      setSuccessMsg(
+        'Cuenta creada. Revisa tu correo y confirma el enlace antes de iniciar sesión.'
+      )
+      setFormData({
+        fullName: '',
+        email: '',
+        phone: '',
+        password: '',
+        confirmPassword: ''
+      })
     } catch (err: any) {
-      setErrorMsg(err.message || 'Error al registrarse')
+      const message = err?.message ?? ''
+      if (message.toLowerCase().includes('already registered')) {
+        setErrorMsg('Ese correo ya tiene una cuenta. Inicia sesión o usa otro correo.')
+      } else {
+        setErrorMsg(message || 'Error al registrarse')
+      }
     } finally {
       setIsLoading(false)
     }
@@ -150,8 +173,14 @@ export const RegisterForm: React.FC = () => {
           required
         />
 
+        {successMsg && (
+          <p role="status" className="bg-green-50 text-green-700 p-3 rounded-lg text-sm font-medium text-center">
+            {successMsg}
+          </p>
+        )}
+
         {errorMsg && (
-          <p className="text-red-500 text-sm text-center">{errorMsg}</p>
+          <p role="alert" className="text-red-500 text-sm text-center">{errorMsg}</p>
         )}
 
         <Button

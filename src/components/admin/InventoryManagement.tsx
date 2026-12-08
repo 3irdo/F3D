@@ -1,39 +1,76 @@
-import React, { useState, useRef } from 'react';
-import { CreditCard as Edit, Trash2, Package, Upload } from 'lucide-react';
+import React, { useRef, useState } from 'react';
+import { CreditCard as Edit, Trash2, Package } from 'lucide-react';
 import { Card } from '../ui/Card';
 import { Button } from '../ui/Button';
 import { Modal } from '../ui/Modal';
 import { Input } from '../ui/Input';
 import { LoadingSpinner, ErrorMessage } from '../ui/LoadingSpinner';
+import { TenantSelect } from './TenantSelect';
 import { useAuth } from '../../context/AuthContext';
+import { useTenantScope } from '../../hooks/useTenantScope';
 import { useData } from '../../hooks/useData';
-import { getProducts, createProduct, updateProduct, uploadProductImage, deleteProduct, deleteProductImage } from '../../lib/api/products';
+import {
+  getProducts,
+  createProduct,
+  updateProduct,
+  uploadProductImage,
+  deleteProduct,
+  deleteProductImage,
+} from '../../lib/api/products';
+import { getCategories } from '../../lib/api/categories';
 import { notifyRole } from '../../lib/api/notifications';
+import { formatMoney } from '../../lib/labels';
+
+const emptyForm = {
+  name: '',
+  description: '',
+  price: '',
+  stock: '',
+  category_id: '',
+  material: '',
+};
 
 export const InventoryManagement: React.FC = () => {
   const { profile } = useAuth();
-  const clientId = profile?.client_id;
+  const scope = useTenantScope();
 
-  const { data: products, isLoading, error, reload } = useData(
-    () => clientId ? getProducts(clientId) : Promise.resolve([]),
-    [clientId]
+  const { data: products, isLoading, error, reload } = useData<any[]>(
+    async () => {
+      if (!profile || scope.loading || !scope.clientId) return [];
+      return (await getProducts(scope.clientId)) ?? [];
+    },
+    [profile?.id, scope.clientId, scope.loading]
+  );
+
+  const { data: categories } = useData<any[]>(
+    async () => {
+      if (!profile || scope.loading || !scope.clientId) return [];
+      return (await getCategories(scope.clientId)) ?? [];
+    },
+    [profile?.id, scope.clientId, scope.loading]
   );
 
   const [showModal, setShowModal] = useState(false);
   const [editingProduct, setEditingProduct] = useState<any | null>(null);
   const [saving, setSaving] = useState(false);
   const [deleting, setDeleting] = useState<string | null>(null);
-  const [form, setForm] = useState({
-    name: '', description: '', price: '', stock: ''
-  });
+  const [form, setForm] = useState(emptyForm);
   const [imageFile, setImageFile] = useState<File | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
-  const [uploadError, setUploadError] = useState<string | null>(null);
+  const [formError, setFormError] = useState<string | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
+  const [uploadNotice, setUploadNotice] = useState<string | null>(null);
+
+  const categoryMap = new Map((categories ?? []).map((category: any) => [category.id_category, category.name]));
+
+  const isStorageImage = (url?: string | null) =>
+    Boolean(url && url.includes('/storage/v1/object/public/products/'));
 
   const resetForm = () => {
-    setForm({ name: '', description: '', price: '', stock: '' });
+    setForm(emptyForm);
     setImageFile(null);
-    setUploadError(null);
+    setFormError(null);
+    setUploadNotice(null);
     if (fileRef.current) fileRef.current.value = '';
   };
 
@@ -50,199 +87,298 @@ export const InventoryManagement: React.FC = () => {
       description: product.description ?? '',
       price: product.price?.toString() ?? '',
       stock: product.stock?.toString() ?? '',
+      category_id: product.category_id ?? '',
+      material: product.material ?? '',
     });
     setImageFile(null);
-    setUploadError(null);
+    setFormError(null);
+    setUploadNotice(null);
     if (fileRef.current) fileRef.current.value = '';
     setShowModal(true);
   };
 
-  const handleCreate = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!clientId) return;
+  const validateForm = () => {
+    if (!form.name.trim()) return 'El nombre es obligatorio.';
+    const price = Number(form.price);
+    if (!Number.isFinite(price) || price < 0) return 'El precio debe ser un número positivo.';
+    const stock = Number(form.stock);
+    if (!Number.isInteger(stock) || stock < 0) return 'El stock debe ser un entero mayor o igual a cero.';
+    return null;
+  };
+
+  const notifyLowStock = (name: string, stock: number, clientId: string) => {
+    if (stock > 5) return;
+    notifyRole(clientId, 'ADMIN', {
+      title: 'Alerta de stock bajo',
+      message: `"${name}" tiene solo ${stock} unidades disponibles.`,
+      type: 'warning',
+      link: '/admin',
+    }).catch(console.error);
+  };
+
+  const handleCreate = async (event: React.FormEvent) => {
+    event.preventDefault();
+    if (!scope.clientId) {
+      setFormError('Selecciona una empresa antes de crear productos.');
+      return;
+    }
+    const validationError = validateForm();
+    if (validationError) {
+      setFormError(validationError);
+      return;
+    }
 
     setSaving(true);
-    setUploadError(null);
+    setFormError(null);
+    setUploadNotice(null);
     try {
-      const product = await createProduct({
-        name: form.name,
-        price: parseFloat(form.price),
-        stock: parseInt(form.stock),
-        description: form.description || undefined,
-      }, clientId);
+      const product = await createProduct(
+        {
+          name: form.name.trim(),
+          price: Number(form.price),
+          stock: Number(form.stock),
+          description: form.description || undefined,
+          category_id: form.category_id || null,
+          material: form.material.trim() || null,
+        },
+        scope.clientId
+      );
 
       if (imageFile && product) {
         try {
-          const imageUrl = await uploadProductImage(imageFile, product.id_product, clientId);
-          await updateProduct(product.id_product, { image_url: imageUrl }, clientId);
-        } catch {
-          setUploadError('Producto creado, pero la imagen no pudo subirse.');
+          const imageUrl = await uploadProductImage(imageFile, product.id_product, scope.clientId);
+          await updateProduct(product.id_product, { image_url: imageUrl }, scope.clientId);
+        } catch (err) {
+          console.error(err);
+          setUploadNotice('Producto creado, pero la imagen no se pudo subir.');
         }
       }
 
-      const createdStock = parseInt(form.stock);
-      if (createdStock <= 5) {
-        notifyRole(clientId, 'ADMIN', {
-          title: 'Low stock product added',
-          message: `"${form.name}" was created with only ${createdStock} units in stock.`,
-          type: 'warning',
-          link: '/admin',
-        }).catch(console.error);
-      }
-
+      notifyLowStock(form.name.trim(), Number(form.stock), scope.clientId);
       resetForm();
       setShowModal(false);
       await reload();
     } catch (err: any) {
-      alert('Error al crear producto: ' + err.message);
+      console.error(err);
+      setFormError(err?.message ?? 'No se pudo crear el producto.');
     } finally {
       setSaving(false);
     }
   };
 
-  const handleUpdate = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!clientId || !editingProduct) return;
+  const handleUpdate = async (event: React.FormEvent) => {
+    event.preventDefault();
+    if (!scope.clientId || !editingProduct) {
+      setFormError('Selecciona una empresa antes de editar productos.');
+      return;
+    }
+    const validationError = validateForm();
+    if (validationError) {
+      setFormError(validationError);
+      return;
+    }
 
     setSaving(true);
-    setUploadError(null);
+    setFormError(null);
+    setUploadNotice(null);
     try {
       const updates: any = {
-        name: form.name,
-        price: parseFloat(form.price),
-        stock: parseInt(form.stock),
+        name: form.name.trim(),
+        price: Number(form.price),
+        stock: Number(form.stock),
         description: form.description || undefined,
+        category_id: form.category_id || null,
+        material: form.material.trim() || null,
       };
 
       if (imageFile) {
-        const imageUrl = await uploadProductImage(imageFile, editingProduct.id_product, clientId);
+        const imageUrl = await uploadProductImage(imageFile, editingProduct.id_product, scope.clientId);
         updates.image_url = imageUrl;
-        if (editingProduct.image_url) {
+        if (isStorageImage(editingProduct.image_url)) {
           deleteProductImage(editingProduct.image_url).catch(() => {});
         }
       }
 
-      await updateProduct(editingProduct.id_product, updates, clientId);
-
-      const updatedStock = parseInt(form.stock);
-      if (updatedStock <= 5) {
-        notifyRole(clientId, 'ADMIN', {
-          title: 'Low stock alert',
-          message: `"${form.name}" is running low (${updatedStock} units remaining).`,
-          type: 'warning',
-          link: '/admin',
-        }).catch(console.error);
-      }
+      await updateProduct(editingProduct.id_product, updates, scope.clientId);
+      notifyLowStock(form.name.trim(), Number(form.stock), scope.clientId);
 
       resetForm();
       setEditingProduct(null);
       setShowModal(false);
       await reload();
     } catch (err: any) {
-      alert('Error al actualizar producto: ' + err.message);
+      console.error(err);
+      setFormError(err?.message ?? 'No se pudo actualizar el producto.');
     } finally {
       setSaving(false);
     }
   };
 
   const handleDelete = async (product: any) => {
-    if (!clientId) return;
-    if (!window.confirm('¿Eliminar este producto?')) return;
-
+    if (!scope.clientId) return;
+    if (!window.confirm(`¿Eliminar "${product.name}"?`)) return;
+    setActionError(null);
     setDeleting(product.id_product);
     try {
-      if (product.image_url) {
-        await deleteProductImage(product.image_url).catch(() => {});
+      // Primero la fila: si falla por FK, la imagen de Storage no se toca.
+      await deleteProduct(product.id_product, scope.clientId);
+
+      if (isStorageImage(product.image_url)) {
+        try {
+          await deleteProductImage(product.image_url);
+        } catch (imageErr) {
+          console.error(imageErr);
+          setActionError('Producto eliminado, pero la imagen no se pudo borrar del almacenamiento.');
+        }
       }
-      await deleteProduct(product.id_product, clientId);
+
       await reload();
     } catch (err: any) {
-      alert('Error al eliminar: ' + err.message);
+      console.error(err);
+      setActionError(err?.message ?? 'No se pudo eliminar el producto.');
     } finally {
       setDeleting(null);
     }
   };
 
-  if (!clientId) return <LoadingSpinner message="Cargando perfil..." />;
-  if (isLoading) return <LoadingSpinner message="Cargando inventario..." />;
+  if (!profile) return <LoadingSpinner message="Cargando perfil..." />;
+  if (scope.error) return <ErrorMessage message={scope.error} />;
+  if (scope.loading || isLoading) return <LoadingSpinner message="Cargando inventario..." />;
   if (error) return <ErrorMessage message={error} onRetry={reload} />;
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-3">
-        <h2 className="text-2xl font-bold text-primary-dark">Gestión de Inventario</h2>
-        <Button variant="accent" onClick={openCreate} className="w-full sm:w-auto">
-          <Package size={20} className="mr-2" />
-          Nuevo Producto
-        </Button>
+      <div className="flex flex-col sm:flex-row sm:justify-between sm:items-end gap-4">
+        <div>
+          <h2 className="text-2xl font-bold text-primary-dark">Inventario</h2>
+          <p className="text-sm text-text-secondary mt-1">Catálogo de productos de la empresa.</p>
+        </div>
+        <div className="flex flex-col sm:flex-row sm:items-end gap-3">
+          <TenantSelect
+            isF3D={scope.isF3D}
+            clients={scope.clients}
+            value={scope.clientId}
+            onChange={scope.setClientId}
+          />
+          <Button
+            variant="accent"
+            onClick={openCreate}
+            disabled={!scope.clientId}
+            className="w-full sm:w-auto"
+          >
+            <span className="inline-flex items-center gap-2">
+              <Package size={18} aria-hidden="true" />
+              Nuevo producto
+            </span>
+          </Button>
+        </div>
       </div>
+
+      {!scope.clientId && (
+        <div role="alert" className="bg-amber-50 text-amber-800 border border-amber-200 rounded-lg p-3 text-sm">
+          {scope.isF3D
+            ? 'Selecciona una empresa para gestionar su inventario.'
+            : 'Tu perfil no tiene una empresa asignada.'}
+        </div>
+      )}
+
+      {actionError && (
+        <div role="alert" className="bg-red-50 text-red-700 border border-red-200 rounded-lg p-3 text-sm">
+          {actionError}
+        </div>
+      )}
 
       <Card>
         <div className="overflow-x-auto">
-          <table className="w-full">
+          <table className="w-full min-w-[820px]">
+            <caption className="sr-only">Productos del inventario</caption>
             <thead>
               <tr className="border-b border-gray-200">
-                <th className="text-left py-4 px-4 font-semibold text-text-primary">Producto</th>
-                <th className="text-left py-4 px-4 font-semibold text-text-primary">Precio</th>
-                <th className="text-left py-4 px-4 font-semibold text-text-primary">Stock</th>
-                <th className="text-left py-4 px-4 font-semibold text-text-primary">Estado</th>
-                <th className="text-left py-4 px-4 font-semibold text-text-primary">Acciones</th>
+                <th scope="col" className="text-left py-4 px-4 font-semibold text-text-primary">Producto</th>
+                <th scope="col" className="text-left py-4 px-4 font-semibold text-text-primary">Categoría</th>
+                <th scope="col" className="text-left py-4 px-4 font-semibold text-text-primary">Material</th>
+                <th scope="col" className="text-right py-4 px-4 font-semibold text-text-primary">Precio</th>
+                <th scope="col" className="text-right py-4 px-4 font-semibold text-text-primary">Stock</th>
+                <th scope="col" className="text-left py-4 px-4 font-semibold text-text-primary">Estado</th>
+                <th scope="col" className="text-right py-4 px-4 font-semibold text-text-primary">Acciones</th>
               </tr>
             </thead>
             <tbody>
               {(products ?? []).length === 0 ? (
-                <tr><td colSpan={5} className="py-8 text-center text-text-secondary">No hay productos registrados.</td></tr>
+                <tr>
+                  <td colSpan={7} className="py-8 text-center text-text-secondary">
+                    No hay productos registrados.
+                  </td>
+                </tr>
               ) : (
                 (products ?? []).map((product: any) => (
                   <tr key={product.id_product} className="border-b border-gray-100 hover:bg-gray-50">
                     <td className="py-4 px-4">
                       <div className="flex items-center gap-3">
                         {product.image_url ? (
-                          <img src={product.image_url} alt={product.name} className="w-10 h-10 rounded object-cover" />
+                          <img
+                            src={product.image_url}
+                            alt=""
+                            className="w-10 h-10 rounded object-cover"
+                          />
                         ) : (
-                          <div className="w-10 h-10 rounded bg-gray-100 flex items-center justify-center text-gray-400 text-xs">N/A</div>
+                          <div className="w-10 h-10 rounded bg-gray-100 flex items-center justify-center text-gray-400 text-xs">
+                            N/A
+                          </div>
                         )}
-                        <div>
+                        <div className="min-w-0">
                           <p className="font-medium">{product.name}</p>
                           <p className="text-sm text-text-secondary line-clamp-1">
-                          {product.description ?? ''}
-                        </p>
+                            {product.description ?? ''}
+                          </p>
+                        </div>
                       </div>
-                    </div>
                     </td>
-                    <td className="py-4 px-4 font-semibold text-primary">
-                      ${product.price?.toLocaleString()}
+                    <td className="py-4 px-4 text-sm text-text-secondary">
+                      {categoryMap.get(product.category_id) ?? '—'}
                     </td>
-                    <td className="py-4 px-4">
+                    <td className="py-4 px-4 text-sm text-text-secondary">
+                      {product.material ?? '—'}
+                    </td>
+                    <td className="py-4 px-4 text-right font-semibold text-primary">
+                      {formatMoney(product.price)}
+                    </td>
+                    <td className="py-4 px-4 text-right">
                       <span className={`font-semibold ${product.stock < 10 ? 'text-red-500' : 'text-text-primary'}`}>
                         {product.stock}
                       </span>
                     </td>
                     <td className="py-4 px-4">
-                      <span className={`px-3 py-1 rounded-full text-sm font-semibold ${
-                        product.stock === 0
-                          ? 'bg-red-500 text-white'
-                          : product.stock < 10
-                          ? 'bg-yellow-400 text-primary-dark'
-                          : 'bg-accent-yellow text-primary-dark'
-                      }`}>
+                      <span
+                        className={`px-3 py-1 rounded-full text-xs font-semibold ${
+                          product.stock === 0
+                            ? 'bg-red-500 text-white'
+                            : product.stock < 10
+                              ? 'bg-amber-100 text-amber-800'
+                              : 'bg-green-100 text-green-800'
+                        }`}
+                      >
                         {product.stock === 0 ? 'Agotado' : product.stock < 10 ? 'Bajo stock' : 'Disponible'}
                       </span>
                     </td>
                     <td className="py-4 px-4">
-                      <div className="flex gap-1">
+                      <div className="flex justify-end gap-1">
                         <button
+                          type="button"
                           onClick={() => openEdit(product)}
-                          className="p-2 hover:bg-blue-50 rounded-lg transition-colors"
+                          aria-label={`Editar ${product.name}`}
+                          className="p-2 rounded-lg text-primary hover:bg-blue-50 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
                         >
-                          <Edit size={18} className="text-primary" />
+                          <Edit size={18} />
                         </button>
                         <button
+                          type="button"
                           onClick={() => handleDelete(product)}
                           disabled={deleting === product.id_product}
-                          className="p-2 hover:bg-red-50 rounded-lg transition-colors disabled:opacity-50"
+                          aria-label={`Eliminar ${product.name}`}
+                          className="p-2 rounded-lg text-red-500 hover:bg-red-50 transition-colors disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-400"
                         >
-                          <Trash2 size={18} className="text-red-500" />
+                          <Trash2 size={18} />
                         </button>
                       </div>
                     </td>
@@ -254,63 +390,130 @@ export const InventoryManagement: React.FC = () => {
         </div>
       </Card>
 
-      {/* Create / Edit Product Modal */}
       <Modal
         isOpen={showModal}
-        onClose={() => { setShowModal(false); setEditingProduct(null); }}
-        title={editingProduct ? 'Editar Producto' : 'Nuevo Producto'}
+        onClose={() => {
+          setShowModal(false);
+          setEditingProduct(null);
+        }}
+        title={editingProduct ? 'Editar producto' : 'Nuevo producto'}
+        size="lg"
       >
         <form onSubmit={editingProduct ? handleUpdate : handleCreate} className="space-y-4">
           <Input
             label="Nombre"
+            name="product-name"
             value={form.name}
-            onChange={(e) => setForm({ ...form, name: e.target.value })}
+            onChange={(event) => setForm({ ...form, name: event.target.value })}
             required
+            autoComplete="off"
           />
-          <Input
-            label="Descripción"
-            value={form.description}
-            onChange={(e) => setForm({ ...form, description: e.target.value })}
-          />
+          <div className="flex flex-col gap-2">
+            <label htmlFor="product-description" className="text-sm font-medium text-text-primary">
+              Descripción
+            </label>
+            <textarea
+              id="product-description"
+              value={form.description}
+              onChange={(event) => setForm({ ...form, description: event.target.value })}
+              className="input-field min-h-[80px]"
+              rows={3}
+            />
+          </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <Input
-              label="Precio"
+              label="Precio (COP)"
+              name="product-price"
               type="number"
+              inputMode="decimal"
+              min={0}
+              step={1}
               value={form.price}
-              onChange={(e) => setForm({ ...form, price: e.target.value })}
+              onChange={(event) => setForm({ ...form, price: event.target.value })}
               required
             />
             <Input
               label="Stock"
+              name="product-stock"
               type="number"
+              inputMode="numeric"
+              min={0}
+              step={1}
               value={form.stock}
-              onChange={(e) => setForm({ ...form, stock: e.target.value })}
+              onChange={(event) => setForm({ ...form, stock: event.target.value })}
               required
             />
           </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div className="flex flex-col gap-2">
+              <label htmlFor="product-category" className="text-sm font-medium text-text-primary">
+                Categoría
+              </label>
+              <select
+                id="product-category"
+                value={form.category_id}
+                onChange={(event) => setForm({ ...form, category_id: event.target.value })}
+                className="input-field"
+              >
+                <option value="">Sin categoría</option>
+                {(categories ?? []).map((category: any) => (
+                  <option key={category.id_category} value={category.id_category}>
+                    {category.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <Input
+              label="Material"
+              name="product-material"
+              placeholder="PLA, PETG…"
+              value={form.material}
+              onChange={(event) => setForm({ ...form, material: event.target.value })}
+              autoComplete="off"
+            />
+          </div>
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Imagen</label>
+            <label htmlFor="product-image" className="block text-sm font-medium text-text-primary mb-1">
+              Imagen
+            </label>
             <div className="flex items-center gap-3">
               {editingProduct?.image_url && (
                 <img src={editingProduct.image_url} alt="" className="w-10 h-10 rounded object-cover" />
               )}
               <input
                 ref={fileRef}
+                id="product-image"
                 type="file"
                 accept="image/*"
-                onChange={(e) => setImageFile(e.target.files?.[0] ?? null)}
+                onChange={(event) => setImageFile(event.target.files?.[0] ?? null)}
                 className="block w-full text-sm text-gray-500 file:mr-3 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-sm file:font-semibold file:bg-accent-yellow file:text-primary-dark hover:file:bg-secondary cursor-pointer"
               />
             </div>
           </div>
-          {uploadError && (
-            <p className="text-sm text-yellow-600 bg-yellow-50 p-2 rounded">{uploadError}</p>
+
+          {uploadNotice && (
+            <p className="text-sm text-amber-700 bg-amber-50 p-2 rounded" role="status">
+              {uploadNotice}
+            </p>
           )}
-          <div className="flex gap-4 pt-2">
+          {formError && (
+            <p role="alert" className="text-sm text-red-600">
+              {formError}
+            </p>
+          )}
+
+          <div className="flex flex-wrap gap-3 pt-2">
             <Button type="submit" variant="primary" disabled={saving}>
-              {saving ? 'Guardando...' : editingProduct ? 'Actualizar Producto' : 'Crear Producto'}
+              {saving ? 'Guardando...' : editingProduct ? 'Actualizar producto' : 'Crear producto'}
             </Button>
-            <Button type="button" variant="outline" onClick={() => { setShowModal(false); setEditingProduct(null); }}>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => {
+                setShowModal(false);
+                setEditingProduct(null);
+              }}
+            >
               Cancelar
             </Button>
           </div>

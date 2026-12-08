@@ -203,3 +203,17 @@ where u.email = 'f3d@gmail.com';
 ```
 
 7. Entra a `/login` con `f3d@gmail.com` y la contraseña definida en el paso 3.
+
+## Usuarios demo de F3DB
+
+| Email | Rol | Tenant |
+|---|---|---|
+| `f3d@gmail.com` | F3D | — (plataforma) |
+| `admin.fraktal@fraktal3d.co` | ADMIN | Fraktal Lab |
+| `cliente.fraktal@fraktal3d.co` | CUSTOMER | Fraktal Lab |
+| `admin.nodo@fraktal3d.co` | ADMIN | Nodo 3D |
+| `cliente.nodo@fraktal3d.co` | CUSTOMER | Nodo 3D |
+
+La contraseña demo se acuerda con el equipo y **no se versiona**. Los perfiles se crean solos en los registros nuevos: el trigger `on_auth_user_created` lee `client_id`, `full_name` y `phone` de `raw_user_meta_data` y asigna siempre el rol `CUSTOMER`.
+
+Si Supabase tiene la confirmación de email activada, `/register` crea la cuenta, muestra "revisa tu correo" y no inicia sesión hasta confirmar. Para pruebas locales se puede desactivar en **Authentication → Providers → Email → Confirm email**.

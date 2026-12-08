@@ -11,6 +11,7 @@ import {
   type Notification,
 } from '../../lib/api/notifications'
 import { withBase } from '../../lib/withBase'
+import { dateTimeFormatter } from '../../lib/labels'
 
 const typeIcons: Record<string, React.ComponentType<any>> = {
   info: Info,
@@ -38,14 +39,16 @@ export const NotificationPanel: React.FC = () => {
   const [isOpen, setIsOpen] = useState(false)
   const panelRef = useRef<HTMLDivElement>(null)
 
+  const clientId = profile?.client_id ?? null
+
   const { data: notifications, reload: reloadNotifications } = useData<Notification[]>(
-    () => profile ? getNotifications(profile.id, profile.client_id) : Promise.resolve([]),
-    [profile?.id, profile?.client_id]
+    () => profile ? getNotifications(profile.id, clientId) : Promise.resolve([]),
+    [profile?.id, clientId]
   )
 
   const { data: unreadCount, reload: reloadCount } = useData<number>(
-    () => profile ? getUnreadCount(profile.id, profile.client_id) : Promise.resolve(0),
-    [profile?.id, profile?.client_id]
+    () => profile ? getUnreadCount(profile.id, clientId) : Promise.resolve(0),
+    [profile?.id, clientId]
   )
 
   useEffect(() => {
@@ -61,7 +64,7 @@ export const NotificationPanel: React.FC = () => {
   const handleMarkAsRead = async (id: string) => {
     if (!profile) return
     try {
-      await markAsRead(id, profile.id, profile.client_id)
+      await markAsRead(id, profile.id, clientId)
       reloadNotifications()
       reloadCount()
     } catch (err) {
@@ -72,7 +75,7 @@ export const NotificationPanel: React.FC = () => {
   const handleMarkAllAsRead = async () => {
     if (!profile) return
     try {
-      await markAllAsRead(profile.id, profile.client_id)
+      await markAllAsRead(profile.id, clientId)
       reloadNotifications()
       reloadCount()
     } catch (err) {
@@ -83,7 +86,7 @@ export const NotificationPanel: React.FC = () => {
   const handleDelete = async (id: string) => {
     if (!profile) return
     try {
-      await deleteNotification(id, profile.id, profile.client_id)
+      await deleteNotification(id, profile.id, clientId)
       reloadNotifications()
       reloadCount()
     } catch (err) {
@@ -97,10 +100,14 @@ export const NotificationPanel: React.FC = () => {
   return (
     <div ref={panelRef} className="relative">
       <button
+        type="button"
         onClick={() => setIsOpen(!isOpen)}
-        className="p-2 hover:bg-primary rounded-lg transition-colors relative"
+        aria-label={`Notificaciones${unread > 0 ? `, ${unread} sin leer` : ''}`}
+        aria-haspopup="true"
+        aria-expanded={isOpen}
+        className="p-2 hover:bg-primary rounded-lg transition-colors relative focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-yellow"
       >
-        <Bell size={20} />
+        <Bell size={20} aria-hidden="true" />
         {unread > 0 && (
           <span className="absolute top-0.5 right-0.5 w-4 h-4 bg-accent-yellow text-primary-dark text-[10px] font-bold rounded-full flex items-center justify-center">
             {unread > 9 ? '9+' : unread}
@@ -109,25 +116,29 @@ export const NotificationPanel: React.FC = () => {
       </button>
 
       {isOpen && (
-        <div className="absolute right-0 mt-2 w-80 bg-white rounded-xl shadow-lg border border-gray-100 z-50 max-h-96 flex flex-col">
+        <div
+          aria-label="Panel de notificaciones"
+          className="absolute right-0 mt-2 w-80 bg-white rounded-xl shadow-lg border border-gray-100 z-50 max-h-96 flex flex-col"
+        >
           <div className="flex items-center justify-between px-4 py-3 border-b border-gray-100 shrink-0">
-            <h3 className="text-sm font-semibold text-primary-dark">Notifications</h3>
+            <h3 className="text-sm font-semibold text-primary-dark">Notificaciones</h3>
             {unread > 0 && (
               <button
+                type="button"
                 onClick={handleMarkAllAsRead}
-                className="flex items-center gap-1 text-xs text-primary hover:text-primary-dark transition-colors"
+                className="flex items-center gap-1 text-xs text-primary hover:text-primary-dark transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded"
               >
-                <CheckCheck size={14} />
-                Mark all read
+                <CheckCheck size={14} aria-hidden="true" />
+                Marcar todas como leídas
               </button>
             )}
           </div>
 
-          <div className="overflow-y-auto flex-1">
+          <div className="overflow-y-auto flex-1 overscroll-contain">
             {list.length === 0 ? (
               <div className="px-4 py-8 text-center text-text-secondary text-sm">
-                <Bell size={24} className="mx-auto mb-2 opacity-40" />
-                No notifications
+                <Bell size={24} className="mx-auto mb-2 opacity-40" aria-hidden="true" />
+                Sin notificaciones
               </div>
             ) : (
               list.map((n) => {
@@ -142,7 +153,7 @@ export const NotificationPanel: React.FC = () => {
                   >
                     <div className="flex gap-3">
                       <div className={`p-1.5 rounded-full ${colorClass} shrink-0 mt-0.5`}>
-                        <Icon size={14} />
+                        <Icon size={14} aria-hidden="true" />
                       </div>
                       <div className="min-w-0 flex-1">
                         <div className="flex items-start justify-between gap-2">
@@ -158,14 +169,7 @@ export const NotificationPanel: React.FC = () => {
                         </p>
                         <div className="flex items-center gap-3 mt-1.5">
                           <span className="text-[10px] text-gray-400">
-                            {n.created_at
-                              ? new Date(n.created_at).toLocaleDateString('en-US', {
-                                  month: 'short',
-                                  day: 'numeric',
-                                  hour: '2-digit',
-                                  minute: '2-digit',
-                                })
-                              : ''}
+                            {n.created_at ? dateTimeFormatter.format(new Date(n.created_at)) : ''}
                           </span>
                           {n.link && (
                             <a
@@ -173,25 +177,27 @@ export const NotificationPanel: React.FC = () => {
                               className="text-[10px] text-primary hover:underline flex items-center gap-0.5"
                               onClick={() => setIsOpen(false)}
                             >
-                              View <ExternalLink size={10} />
+                              Ver <ExternalLink size={10} aria-hidden="true" />
                             </a>
                           )}
                         </div>
                       </div>
-                      <div className="flex flex-col gap-1 opacity-0 group-hover:opacity-100 transition-opacity shrink-0">
+                      <div className="flex flex-col gap-1 opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity shrink-0">
                         {!n.is_read && (
                           <button
+                            type="button"
                             onClick={() => handleMarkAsRead(n.id_notification)}
-                            className="p-1 hover:bg-gray-200 rounded transition-colors"
-                            title="Mark as read"
+                            aria-label={`Marcar "${n.title}" como leída`}
+                            className="p-1 hover:bg-gray-200 rounded transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
                           >
                             <CheckCheck size={14} className="text-text-secondary" />
                           </button>
                         )}
                         <button
+                          type="button"
                           onClick={() => handleDelete(n.id_notification)}
-                          className="p-1 hover:bg-gray-200 rounded transition-colors"
-                          title="Delete"
+                          aria-label={`Eliminar notificación "${n.title}"`}
+                          className="p-1 hover:bg-gray-200 rounded transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-400"
                         >
                           <Trash2 size={14} className="text-red-400" />
                         </button>

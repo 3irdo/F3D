@@ -18,7 +18,6 @@ export const ProfileInfo: React.FC = () => {
 
   // Password change state
   const [passwords, setPasswords] = useState({
-    current: '',
     newPass: '',
     confirm: ''
   });
@@ -89,7 +88,7 @@ export const ProfileInfo: React.FC = () => {
       });
       if (passError) throw passError;
       setMessage('Contraseña actualizada correctamente');
-      setPasswords({ current: '', newPass: '', confirm: '' });
+      setPasswords({ newPass: '', confirm: '' });
     } catch (err: any) {
       console.error(err);
       setError(err.message ?? 'Error al cambiar contraseña');

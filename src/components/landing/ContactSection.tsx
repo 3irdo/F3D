@@ -1,5 +1,5 @@
 import React from 'react';
-import { MapPin, Mail, MessageCircle, Instagram, Linkedin, ArrowUpRight } from 'lucide-react';
+import { MapPin, Mail, MessageCircle, ArrowUpRight } from 'lucide-react';
 import { withBase } from '../../lib/withBase';
 import { BrandLogo } from '../ui/BrandLogo';
 
@@ -41,18 +41,6 @@ export const ContactSection: React.FC = () => {
                   contacto@fraktal3d.co
                 </a>
               </li>
-              <li>
-                <a href="#" className="inline-flex items-center gap-2 text-blue-100 hover:text-accent-yellow transition-colors">
-                  <Instagram size={15} />
-                  Instagram
-                </a>
-              </li>
-              <li>
-                <a href="#" className="inline-flex items-center gap-2 text-blue-100 hover:text-accent-yellow transition-colors">
-                  <Linkedin size={15} />
-                  LinkedIn
-                </a>
-              </li>
             </ul>
             <a href="mailto:contacto@fraktal3d.co" className="inline-flex items-center gap-2 mt-5 text-sm font-semibold text-accent-yellow hover:text-secondary-light transition-colors">
               Escríbenos
@@ -63,11 +51,6 @@ export const ContactSection: React.FC = () => {
 
         <div className="pt-8 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 text-xs text-blue-200">
           <p>© {new Date().getFullYear()} Fraktal 3D. Plataforma para empresas de impresión 3D.</p>
-          <div className="flex items-center gap-6">
-            <a href="#" className="hover:text-accent-yellow transition-colors">Privacidad</a>
-            <a href="#" className="hover:text-accent-yellow transition-colors">Términos</a>
-            <a href="#" className="hover:text-accent-yellow transition-colors">Cookies</a>
-          </div>
         </div>
 
         <a

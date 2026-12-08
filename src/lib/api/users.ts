@@ -1,10 +1,23 @@
+// src/lib/api/users.ts
+// Profile-based user management. `clientId = null` means platform scope (F3D).
+
 import { supabase } from '../supabase'
 
-export async function getUsers(clientId: string) {
-  const { data, error } = await supabase
+function scopeByClient<T>(query: T, clientId?: string | null): T {
+  if (clientId) {
+    return (query as any).eq('client_id', clientId) as T
+  }
+  return query
+}
+
+export async function getUsers(clientId?: string | null) {
+  let query = supabase
     .from('profiles')
     .select('*')
-    .eq('client_id', clientId)
+
+  query = scopeByClient(query, clientId)
+
+  const { data, error } = await query
 
   if (error) {
     console.error(error)
@@ -13,13 +26,15 @@ export async function getUsers(clientId: string) {
   return data
 }
 
-export async function getUserById(id: string, clientId: string) {
-  const { data, error } = await supabase
+export async function getUserById(id: string, clientId?: string | null) {
+  let query = supabase
     .from('profiles')
     .select('*')
     .eq('id', id)
-    .eq('client_id', clientId)
-    .maybeSingle()
+
+  query = scopeByClient(query, clientId)
+
+  const { data, error } = await query.maybeSingle()
 
   if (error) {
     console.error(error)
@@ -28,10 +43,10 @@ export async function getUserById(id: string, clientId: string) {
   return data
 }
 
-export async function createUser(record: any, clientId: string) {
+export async function createUser(record: any, clientId?: string | null) {
   const { data, error } = await supabase
     .from('profiles')
-    .insert({ ...record, client_id: clientId })
+    .insert({ ...record, client_id: clientId ?? record?.client_id ?? null })
     .select()
     .maybeSingle()
 
@@ -42,14 +57,15 @@ export async function createUser(record: any, clientId: string) {
   return data
 }
 
-export async function updateUser(id: string, updates: any, clientId: string) {
-  const { data, error } = await supabase
+export async function updateUser(id: string, updates: any, clientId?: string | null) {
+  let query = supabase
     .from('profiles')
     .update(updates)
     .eq('id', id)
-    .eq('client_id', clientId)
-    .select()
-    .maybeSingle()
+
+  query = scopeByClient(query, clientId)
+
+  const { data, error } = await query.select().maybeSingle()
 
   if (error) {
     console.error(error)
@@ -58,12 +74,15 @@ export async function updateUser(id: string, updates: any, clientId: string) {
   return data
 }
 
-export async function deleteUser(id: string, clientId: string) {
-  const { error } = await supabase
+export async function deleteUser(id: string, clientId?: string | null) {
+  let query = supabase
     .from('profiles')
     .delete()
     .eq('id', id)
-    .eq('client_id', clientId)
+
+  query = scopeByClient(query, clientId)
+
+  const { error } = await query
 
   if (error) {
     console.error(error)

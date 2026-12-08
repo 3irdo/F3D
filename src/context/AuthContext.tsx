@@ -41,11 +41,43 @@ let cachedSession: Session | null = null
 let cachedUser: User | null = null
 let cachedProfile: Profile | null = null
 
+function clearModuleCaches() {
+  cachedSession = null
+  cachedUser = null
+  cachedProfile = null
+}
+
+function clearStoredSessionData() {
+  if (typeof window === 'undefined') return
+  try {
+    const keys = Object.keys(window.localStorage)
+    for (const key of keys) {
+      if (
+        key === 'cart' ||
+        key === 'f3d:tenant' ||
+        key.startsWith('cart:') ||
+        key.startsWith('f3d:tenant:')
+      ) {
+        window.localStorage.removeItem(key)
+      }
+    }
+  } catch (err) {
+    console.error('No se pudo limpiar el almacenamiento local:', err)
+  }
+}
+
+function redirectToLogin(inactive = false) {
+  if (typeof window === 'undefined') return
+  window.location.href = `${withBase('login')}${inactive ? '?inactive=1' : ''}`
+}
+
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  // Si hay sesión cacheada pero aún no hay perfil, seguimos cargando: evita
+  // renderizar el dashboard sin rol/tenant y los spinners infinitos.
   const [user, setUser] = useState<User | null>(cachedUser)
   const [session, setSession] = useState<Session | null>(cachedSession)
   const [profile, setProfile] = useState<Profile | null>(cachedProfile)
-  const [isLoading, setIsLoading] = useState(!cachedSession)
+  const [isLoading, setIsLoading] = useState(!cachedSession || !cachedProfile)
 
   useEffect(() => {
     cachedSession = session
@@ -53,41 +85,78 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     cachedProfile = profile
   }, [session, user, profile])
 
-  const fetchProfile = async (userId: string) => {
-    try {
-      const { data, error } = await supabase
-        .from('profiles')
-        .select('*, roles(name)')
-        .eq('id', userId)
-        .maybeSingle()
+  const resetAuthState = () => {
+    clearModuleCaches()
+    setSession(null)
+    setUser(null)
+    setProfile(null)
+  }
 
-      if (error) {
-        console.error('Database error fetching profile:', error)
-        throw error
-      }
+  const loadProfile = async (userId: string): Promise<Profile | null> => {
+    const { data, error } = await supabase
+      .from('profiles')
+      .select('*, roles(name)')
+      .eq('id', userId)
+      .maybeSingle()
 
-      if (!data) {
-        console.warn(`No profile found for user ${userId}. This can happen if signup triggers fail.`)
-      }
-
-      setProfile(data as any)
-    } catch (err) {
-      console.error('Error fetching profile:', err)
-      setProfile(null)
+    if (error) {
+      // Error de red/servidor: no se interpreta como perfil inexistente.
+      console.error('Database error fetching profile:', error)
+      throw error
     }
+
+    if (!data) {
+      console.warn(`No profile found for user ${userId}.`)
+      return null
+    }
+
+    return data as unknown as Profile
+  }
+
+  const handleUnavailableProfile = async (redirect: boolean) => {
+    const { error } = await supabase.auth.signOut()
+    if (error) console.error('Error signing out unavailable profile:', error)
+    clearStoredSessionData()
+    resetAuthState()
+    if (redirect) redirectToLogin(true)
+  }
+
+  const applyProfile = async (userId: string, redirectOnInactive: boolean) => {
+    const data = await loadProfile(userId)
+
+    if (!data || data.is_active === false) {
+      await handleUnavailableProfile(redirectOnInactive)
+      return null
+    }
+
+    setProfile(data)
+    cachedProfile = data
+    return data
   }
 
   useEffect(() => {
-    supabase.auth.getSession().then(({ data }) => {
+    let active = true
+
+    supabase.auth.getSession().then(async ({ data }) => {
+      if (!active) return
       const currentUser = data.session?.user ?? null
       setSession(data.session)
       setUser(currentUser)
-      if (currentUser) {
-        setIsLoading(false)
-        fetchProfile(currentUser.id)
-      } else {
+
+      if (!currentUser) {
         setProfile(null)
         setIsLoading(false)
+        return
+      }
+
+      try {
+        await applyProfile(currentUser.id, true)
+      } catch (err) {
+        // Error transitorio: se conserva la sesión; solo se cierra si el
+        // perfil ausente/inactivo se confirma.
+        console.error('Error fetching profile:', err)
+      } finally {
+        if (active) setIsLoading(false)
       }
     })
 
@@ -97,14 +166,26 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       const currentUser = session?.user ?? null
       setSession(session)
       setUser(currentUser)
-      if (currentUser) {
-        fetchProfile(currentUser.id)
-      } else {
+
+      if (!currentUser) {
         setProfile(null)
+        setIsLoading(false)
+        return
       }
+
+      const path = typeof window !== 'undefined' ? window.location.pathname : ''
+      const isAuthPage = /\/login\/?$/.test(path) || /\/register\/?$/.test(path)
+
+      applyProfile(currentUser.id, !isAuthPage).catch((err) => {
+        console.error('Error fetching profile:', err)
+      })
     })
 
-    return () => subscription.unsubscribe()
+    return () => {
+      active = false
+      subscription.unsubscribe()
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
   const login = async (email: string, password: string) => {
@@ -115,31 +196,44 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       throw error
     }
 
+    if (!data.user) {
+      throw new Error('No se pudo iniciar sesión')
+    }
+
     setSession(data.session)
     setUser(data.user)
-    if (data.user) {
-      fetchProfile(data.user.id)
+
+    let loadedProfile: Profile | null
+    try {
+      loadedProfile = await loadProfile(data.user.id)
+    } catch (err) {
+      // Error de red: no se cierra la sesión por un fallo transitorio.
+      console.error('Error fetching profile:', err)
+      throw err
     }
+
+    if (!loadedProfile || loadedProfile.is_active === false) {
+      await handleUnavailableProfile(false)
+      throw new Error('Tu cuenta está desactivada. Contacta al administrador.')
+    }
+
+    setProfile(loadedProfile)
+    cachedProfile = loadedProfile
   }
 
   const logout = async () => {
     const { error } = await supabase.auth.signOut()
+    if (error) console.error('Error signing out:', error)
 
-    if (error) {
-      console.error(error)
-      throw error
-    }
-
-    setSession(null)
-    setUser(null)
-    setProfile(null)
-    window.location.href = withBase('login')
+    clearStoredSessionData()
+    resetAuthState()
+    redirectToLogin(false)
   }
 
   const refreshProfile = async () => {
     const currentUser = user ?? cachedUser
     if (!currentUser) return
-    await fetchProfile(currentUser.id)
+    await applyProfile(currentUser.id, true)
   }
 
   const role = profile?.roles?.name ?? null

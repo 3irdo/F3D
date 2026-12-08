@@ -1,81 +1,69 @@
 import React from 'react';
-import { Users, DollarSign, CircleAlert as AlertCircle, Package, Building2, ShoppingBag, ArrowRight } from 'lucide-react';
+import { Users, DollarSign, CircleAlert as AlertCircle, Package, Building2, ShoppingBag } from 'lucide-react';
 import { StatCard } from '../ui/StatCard';
 import { Card } from '../ui/Card';
-import { LoadingSpinner } from '../ui/LoadingSpinner';
+import { LoadingSpinner, ErrorMessage } from '../ui/LoadingSpinner';
 import { useAuth, ROLE_NAMES } from '../../context/AuthContext';
+import { useTenantScope } from '../../hooks/useTenantScope';
 import { useData } from '../../hooks/useData';
-import { withBase } from '../../lib/withBase';
-import { getUsers } from '../../lib/api/users';
+import { getProfiles } from '../../lib/api/profiles';
 import { getProducts } from '../../lib/api/products';
 import { getPayments } from '../../lib/api/payments';
-import { getClients } from '../../lib/api/clients';
+import { getOrders } from '../../lib/api/orders';
 import { getPlatformCounts } from '../../lib/api/platform';
+import { formatMoney } from '../../lib/labels';
+
+type DashboardData =
+  | { mode: 'f3d'; counts: Awaited<ReturnType<typeof getPlatformCounts>> }
+  | {
+      mode: 'tenant';
+      profiles: any[];
+      orders: any[];
+      products: any[];
+      payments: any[];
+    }
 
 export const DashboardStats: React.FC = () => {
   const { profile, hasRole } = useAuth();
-  const clientId = profile?.client_id;
   const isF3D = hasRole(ROLE_NAMES.F3D);
+  const scope = useTenantScope();
 
-  const { data: users, isLoading: l1 } = useData(
-    () => clientId ? getUsers(clientId) : Promise.resolve([]),
-    [clientId]
-  );
-  const { data: products, isLoading: l2 } = useData(
-    () => isF3D ? getProducts() : clientId ? getProducts(clientId) : Promise.resolve([]),
-    [clientId, isF3D]
-  );
-  const { data: payments, isLoading: l3 } = useData(
-    () => clientId ? getPayments(clientId) : Promise.resolve([]),
-    [clientId]
-  );
-  const { data: clients, isLoading: l4 } = useData(
-    () => isF3D ? getClients() : Promise.resolve([]),
-    [isF3D]
-  );
-  const { data: platformCounts, isLoading: l5 } = useData(
-    () => isF3D ? getPlatformCounts() : Promise.resolve(null),
-    [isF3D]
+  const { data, isLoading, error, reload } = useData<DashboardData | null>(
+    async () => {
+      if (!profile || scope.loading) return null;
+
+      if (isF3D) {
+        const counts = await getPlatformCounts();
+        return { mode: 'f3d', counts };
+      }
+
+      if (!scope.clientId) {
+        return { mode: 'tenant', profiles: [], orders: [], products: [], payments: [] };
+      }
+
+      const [profiles, orders, products, payments] = await Promise.all([
+        getProfiles(scope.clientId),
+        getOrders(scope.clientId),
+        getProducts(scope.clientId),
+        getPayments(scope.clientId),
+      ]);
+
+      return {
+        mode: 'tenant',
+        profiles: profiles ?? [],
+        orders: orders ?? [],
+        products: products ?? [],
+        payments: payments ?? [],
+      };
+    },
+    [profile?.id, isF3D, scope.clientId, scope.loading]
   );
 
-  if (isF3D) {
-    if (l2 || l4 || l5) return <LoadingSpinner message="Cargando panel F3D..." />;
+  if (!profile) return <LoadingSpinner message="Cargando perfil..." />;
+  if (scope.loading || isLoading) return <LoadingSpinner message="Cargando estadísticas..." />;
+  if (error) return <ErrorMessage message={error} onRetry={reload} />;
 
-    return (
-      <div className="space-y-6 mb-8">
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-          <StatCard title="Empresas" value={clients?.length ?? 0} subtitle="Tenants activos" icon={Building2} color="primary" />
-          <StatCard title="Productos" value={products?.length ?? 0} subtitle="Catálogo global" icon={Package} color="primary" />
-          <StatCard title="Usuarios" value={platformCounts?.users ?? 0} subtitle="Cuentas registradas" icon={Users} color="primary" />
-          <StatCard title="Pedidos" value={platformCounts?.orders ?? 0} subtitle="Todos los tenants" icon={ShoppingBag} color="yellow" />
-        </div>
-
-        <Card>
-          <h2 className="text-2xl font-bold text-primary-dark mb-2">Panel F3D</h2>
-          <p className="text-text-secondary mb-5">
-            Administra empresas, catálogo y pedidos de toda la plataforma.
-          </p>
-          <div className="flex flex-col sm:flex-row gap-3">
-            <a
-              href={withBase('admin')}
-              className="inline-flex items-center justify-center gap-2 bg-primary hover:bg-primary-light text-white font-semibold px-5 py-2.5 rounded-lg transition-colors"
-            >
-              Administrar plataforma
-              <ArrowRight size={16} />
-            </a>
-            <a
-              href={withBase('store')}
-              className="inline-flex items-center justify-center gap-2 border border-primary text-primary hover:bg-primary hover:text-white font-semibold px-5 py-2.5 rounded-lg transition-colors"
-            >
-              Ver tienda
-            </a>
-          </div>
-        </Card>
-      </div>
-    );
-  }
-
-  if (!clientId) {
+  if (!isF3D && !scope.clientId) {
     return (
       <Card className="mb-8">
         <h2 className="text-xl font-bold text-primary-dark mb-2">Perfil sin empresa</h2>
@@ -86,18 +74,94 @@ export const DashboardStats: React.FC = () => {
     );
   }
 
-  if (l1 || l2 || l3) return <LoadingSpinner message="Cargando estadísticas..." />;
+  if (data?.mode === 'f3d') {
+    const counts = data.counts;
+    return (
+      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-6 mb-8">
+        <StatCard
+          title="Empresas"
+          value={counts.clients}
+          subtitle="Tenants en la plataforma"
+          icon={Building2}
+          color="primary"
+        />
+        <StatCard
+          title="Usuarios"
+          value={counts.users}
+          subtitle="Cuentas registradas"
+          icon={Users}
+          color="primary"
+        />
+        <StatCard
+          title="Productos"
+          value={counts.products}
+          subtitle="Catálogo global"
+          icon={Package}
+          color="primary"
+        />
+        <StatCard
+          title="Pedidos"
+          value={counts.orders}
+          subtitle={`${counts.pendingOrders} pendientes`}
+          icon={ShoppingBag}
+          color="yellow"
+        />
+      </div>
+    );
+  }
 
-  const activeUsers = (users ?? []).filter((u: any) => u.is_active !== false).length;
-  const monthlyPayments = (payments ?? []).reduce((sum: number, p: any) => sum + (p.amount ?? 0), 0);
-  const lowStock = (products ?? []).filter((p: any) => p.stock < 10).length;
+  if (data?.mode !== 'tenant') return null;
+
+  const now = new Date();
+  const activeUsers = data.profiles.filter((u: any) => u.is_active !== false).length;
+  const monthlyOrders = data.orders.filter((order: any) => {
+    if (!order.created_at) return false;
+    const date = new Date(order.created_at);
+    return date.getFullYear() === now.getFullYear() && date.getMonth() === now.getMonth();
+  }).length;
+  const lowStock = data.products.filter((product: any) => Number(product.stock ?? 0) < 10).length;
+  const activeProducts = data.products.filter((product: any) => product.is_active !== false).length;
+  const paidRevenue = data.payments
+    .filter((payment: any) => payment.status === 'PAID')
+    .reduce((sum: number, payment: any) => sum + Number(payment.amount ?? 0), 0);
 
   return (
-    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
-      <StatCard title="Usuarios activos" value={activeUsers} subtitle={`${(users ?? []).length} totales`} icon={Users} color="primary" />
-      <StatCard title="Pagos en el mes" value={`$${monthlyPayments.toLocaleString()}`} subtitle={`${(payments ?? []).length} transacciones`} icon={DollarSign} color="yellow" />
-      <StatCard title="Stock crítico" value={lowStock} subtitle="Productos con pocas unidades" icon={AlertCircle} color="primary" />
-      <StatCard title="Productos activos" value={(products ?? []).filter((p: any) => p.is_active !== false).length} subtitle="Catálogo de la tienda" icon={Package} color="primary" />
+    <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-5 gap-6 mb-8">
+      <StatCard
+        title="Usuarios activos"
+        value={activeUsers}
+        subtitle={`${data.profiles.length} totales`}
+        icon={Users}
+        color="primary"
+      />
+      <StatCard
+        title="Pedidos del mes"
+        value={monthlyOrders}
+        subtitle={`${data.orders.length} históricos`}
+        icon={ShoppingBag}
+        color="yellow"
+      />
+      <StatCard
+        title="Stock crítico"
+        value={lowStock}
+        subtitle="Productos con menos de 10 unidades"
+        icon={AlertCircle}
+        color="primary"
+      />
+      <StatCard
+        title="Productos activos"
+        value={activeProducts}
+        subtitle="Catálogo de la tienda"
+        icon={Package}
+        color="primary"
+      />
+      <StatCard
+        title="Ingresos pagados"
+        value={formatMoney(paidRevenue)}
+        subtitle={`${data.payments.filter((p: any) => p.status === 'PAID').length} pagos`}
+        icon={DollarSign}
+        color="yellow"
+      />
     </div>
   );
 };

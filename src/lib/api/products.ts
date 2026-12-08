@@ -1,7 +1,34 @@
 // src/lib/api/products.ts
-// CRUD for the products table. All queries scoped by client_id.
+// CRUD for the products table. All tenant queries scoped by client_id.
 
+import type { Json } from '../database.types.generated'
 import { supabase } from '../supabase'
+
+export interface ProductInput {
+  name: string
+  price: number
+  stock: number
+  description?: string
+  image_url?: string | null
+  category_id?: string | null
+  material?: string | null
+  dimensions?: Json | null
+  is_customizable?: boolean
+  is_active?: boolean
+}
+
+export interface ProductUpdates {
+  name?: string
+  price?: number
+  stock?: number
+  description?: string
+  image_url?: string | null
+  category_id?: string | null
+  material?: string | null
+  dimensions?: Json | null
+  is_customizable?: boolean
+  is_active?: boolean
+}
 
 export async function getProducts(clientId?: string | null) {
   let query = supabase
@@ -75,17 +102,10 @@ export async function deleteProductImage(imageUrl: string) {
   }
 }
 
-export async function createProduct(record: {
-  name: string
-  price: number
-  stock: number
-  description?: string
-  image_url?: string
-  is_active?: boolean
-}, clientId: string) {
+export async function createProduct(record: ProductInput, clientId: string) {
   const { data, error } = await supabase
     .from('products')
-    .insert({ ...record, client_id: clientId })
+    .insert({ ...record, client_id: clientId } as any)
     .select()
     .maybeSingle()
 
@@ -96,17 +116,14 @@ export async function createProduct(record: {
   return data
 }
 
-export async function updateProduct(id: string, updates: {
-  name?: string
-  price?: number
-  stock?: number
-  description?: string
-  image_url?: string
-  is_active?: boolean
-}, clientId: string) {
+export async function updateProduct(
+  id: string,
+  updates: ProductUpdates,
+  clientId: string
+) {
   const { data, error } = await supabase
     .from('products')
-    .update(updates)
+    .update(updates as any)
     .eq('id_product', id)
     .eq('client_id', clientId)
     .select()

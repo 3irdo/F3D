@@ -104,7 +104,7 @@ Fraktal 3D **no fabrica ni vende mobiliario directamente** y **no cobra comision
 ## Supabase F3DB — aplicado (2026-12-08)
 
 - Proyecto: `smzexmtukiagkvduyigt` (F3DB), región `us-east-1`.
-- Migraciones aplicadas: `fraktal3d_core`, `fraktal3d_rls`, `fraktal3d_seed`, `fraktal3d_security_hardening`, `fraktal3d_product_images`, `fraktal3d_dashboard_complete`, `fraktal3d_profile_guard_raise`, `fraktal3d_place_order`, `fraktal3d_security_fixes`, `fraktal3d_manager_role`.
+- Migraciones aplicadas: `fraktal3d_core`, `fraktal3d_rls`, `fraktal3d_seed`, `fraktal3d_security_hardening`, `fraktal3d_product_images`, `fraktal3d_dashboard_complete`, `fraktal3d_profile_guard_raise`, `fraktal3d_place_order`, `fraktal3d_security_fixes`, `fraktal3d_manager_role`, `fraktal3d_fix_manager_clients`.
 - 17 tablas: roles, clients, profiles, plans, subscriptions, product_categories, products, orders, order_items, payments, documents, notifications, shelf_configurations, stl_files, stl_downloads, production_jobs, audit_log.
 - Datos: 2 clientes (Fraktal Lab, Nodo 3D), 5 perfiles, 7 productos, 5 categorías, 3 planes, 2 suscripciones, 4 pedidos + 6 ítems, 4 pagos, 4 documentos, 5 notificaciones.
 - RLS activo; anon solo lee clients activos, products activos, roles y planes activos. `profiles` no es visible para anon ni para otros tenants.
@@ -144,7 +144,7 @@ Fraktal 3D **no fabrica ni vende mobiliario directamente** y **no cobra comision
 | Usuarios: editar rol/estado | ✅ | ✅ | ❌ | ❌ |
 
 - Helpers: `is_f3d()`, `is_tenant_admin()`, `is_tenant_manager()`, `current_client_id()`.
-- Policies del gestor: `products_manage_manager`, `categories_manage_manager`, `orders_read_manager`, `orders_update_manager`, `profiles_read_manager`, `clients_hide_manager` (restrictiva) y las de storage/documents con manager en su carpeta.
+- Policies del gestor: `products_manage_manager`, `categories_manage_manager`, `orders_read_manager`, `orders_update_manager`, `profiles_read_manager` y las de storage/documents con manager en su carpeta. `clients` solo permite lecturas activas (necesarias para el selector de la tienda); la gestión sigue siendo de F3D.
 - `protect_profile_fields` y `protect_profile_insert` permiten al ADMIN asignar `ADMIN`, `MANAGER` o `CUSTOMER`; nunca F3D.
 
 ## Entorno local MySQL
